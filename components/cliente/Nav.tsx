@@ -5,7 +5,7 @@ import { useCliente } from "@/context/ClienteProvider";
 
 const ENLACES = [
   ["Ruleta", "#ruleta"],
-  ["Carta", "#carta"],
+  ["Pedir", "#carta"],
   ["Reservados", "#reservados"],
   ["El local", "#local"],
 ];

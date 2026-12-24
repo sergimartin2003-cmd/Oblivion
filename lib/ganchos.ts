@@ -12,6 +12,19 @@ export function useAhora(cada = 1000) {
   return t;
 }
 
+/** ¿Se está viendo la sección con ese id? */
+export function useSeccion(id: string) {
+  const [dentro, setDentro] = useState(false);
+  useEffect(() => {
+    const e = document.getElementById(id);
+    if (!e) return;
+    const o = new IntersectionObserver(([x]) => setDentro(x.isIntersecting), { rootMargin: "-35% 0px -35% 0px" });
+    o.observe(e);
+    return () => o.disconnect();
+  }, [id]);
+  return dentro;
+}
+
 const consulta = "(prefers-reduced-motion: reduce)";
 const escuchar = (f: () => void) => {
   const m = matchMedia(consulta);

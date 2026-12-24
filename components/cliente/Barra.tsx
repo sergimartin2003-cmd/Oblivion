@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useBar } from "@/context/BarProvider";
 import { useCliente } from "@/context/ClienteProvider";
 import { euros } from "@/lib/formato";
+import { useSeccion } from "@/lib/ganchos";
 import { LOCAL } from "@/lib/local";
 import { ambiente, vibrar } from "@/lib/sonido";
 import type { EstadoPedido, TipoAviso } from "@/lib/tipos";
@@ -22,6 +23,10 @@ export function Barra() {
   const [servicio, setServicio] = useState(false);
   const enMarcha = misPedidos.find((p) => p.estado !== "entregado");
   const hayPedido = misPedidos.length > 0;
+  const enPortada = useSeccion("inicio");
+  const enCarta = useSeccion("carta");
+  // Sin nada pedido, el botón lleva a la carta en vez de abrir un pedido vacío
+  const llevar = !unidades && !hayPedido && !enCarta;
 
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex flex-col items-center gap-2 px-3 pb-[max(0.85rem,env(safe-area-inset-bottom))] sm:items-end sm:px-6 sm:pb-6">
@@ -41,18 +46,19 @@ export function Barra() {
       <AnimatePresence>{servicio && hayPedido && mesa && <Servicio mesa={mesa} cerrar={() => setServicio(false)} />}</AnimatePresence>
 
       <div className="cristal pointer-events-auto flex items-center gap-1 rounded-full p-1.5 shadow-[0_18px_50px_-12px_rgb(0_0_0/0.9)]">
-        <Musica />
+        {/* En el móvil, con algo en el pedido, el sitio es para el botón de enviar */}
+        <div className={unidades ? "max-sm:hidden" : ""}><Musica /></div>
         <button
           type="button"
-          onClick={() => abrirCarrito(true)}
+          onClick={() => (llevar ? document.getElementById("carta")?.scrollIntoView() : abrirCarrito(true))}
           className={`flex min-h-12 items-center gap-2.5 rounded-full px-5 text-sm font-bold transition-colors ${
-            unidades ? "bg-oro text-obsidiana hover:bg-oro-claro" : "text-hueso hover:bg-white/8"
+            unidades || (llevar && !enPortada) ? "bg-oro text-obsidiana hover:bg-oro-claro" : "text-hueso hover:bg-white/8"
           }`}
         >
           {unidades ? (
             <>
               <ShoppingBag size={18} aria-hidden />
-              <span>Ver pedido</span>
+              <span className="whitespace-nowrap">Revisar y enviar</span>
               <motion.span key={unidades} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="grid size-6 place-items-center rounded-full bg-obsidiana text-xs text-oro-claro tabular-nums">
                 {unidades}
               </motion.span>
@@ -66,7 +72,7 @@ export function Barra() {
           ) : (
             <>
               <ShoppingBag size={18} aria-hidden />
-              <span>{hayPedido ? "Mis pedidos" : "Tu pedido"}</span>
+              <span>{hayPedido ? "Mis pedidos" : llevar ? "Pedir" : "Tu pedido"}</span>
             </>
           )}
         </button>

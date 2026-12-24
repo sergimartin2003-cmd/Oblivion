@@ -114,6 +114,10 @@
 .vuelta { animation: vuelta 5s linear infinite; }
 @keyframes barra { 50% { transform: scaleY(0.25); } }
 
+/* «Toca aquí»: onda dorada en el primer botón de la carta hasta que se pide algo */
+@keyframes pista { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-oro) 70%, transparent); } 70%, 100% { box-shadow: 0 0 0 16px transparent; } }
+.pista { animation: pista 1.8s ease-out infinite; }
+
 /* Letras solo con el borde */
 @utility contorno {
   color: transparent;
@@ -170,7 +174,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .urgente, .latido, .vuelta, .neon, .deriva, .reflejo, .marco-vivo::before { animation: none; }
+  .urgente, .latido, .vuelta, .pista, .neon, .deriva, .reflejo, .marco-vivo::before { animation: none; }
   .chispa, .chispa-estalla { display: none; }
   .urgente { box-shadow: 0 0 0 2px var(--color-brasa); }
 }
