@@ -4,7 +4,6 @@ import { useState, type FormEvent } from "react";
 import { Hoja } from "@/components/ui/Hoja";
 import { Contador } from "@/components/ui/Opciones";
 import { useBar } from "@/context/BarProvider";
-import { CARTA } from "@/lib/carta";
 import { aLas, DURACION_RESERVA, hora, horarioDe, LOCAL } from "@/lib/local";
 import { choque, duracionEn, entradas, ESTADOS, ocupa, textoFecha, whatsapp } from "@/lib/reservas";
 import { nombreSofa, SALAS, SOFAS, sofa as verSofa } from "@/lib/sofas";
@@ -193,10 +192,7 @@ export function FichaReserva({ inicial, noche, cerrar, mover, guardada, borrar }
           <>
             <label className={rotulo}>
               Botella en la mesa
-              <select value={b.botella} onChange={(e) => poner({ botella: e.target.value })} className={campo}>
-                <option value="">Por decidir</option>
-                {[...new Set(CARTA.filter((p) => p.cat === "botellas").map((p) => p.nombre))].map((n) => <option key={n}>{n}</option>)}
-              </select>
+              <input value={b.botella} maxLength={60} onChange={(e) => poner({ botella: e.target.value })} className={campo} autoComplete="off" />
             </label>
             <div className="grid grid-cols-2 gap-3">
               <label className={rotulo}>

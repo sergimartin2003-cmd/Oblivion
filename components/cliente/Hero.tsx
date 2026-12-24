@@ -93,7 +93,7 @@ export function Hero() {
         </h1>
         <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, delay: 1.35, ease: [0.16, 1, 0.3, 1] }}>
           <p className="mt-5 max-w-[34ch] text-[17px] leading-relaxed text-hueso/80 md:mt-8 md:text-lg">
-            Cachimbas, copas y gofres en Sant Boi. Pide desde el sofá y te lo llevamos a la mesa.
+            Cachimbas y cócteles en Sant Boi. Pide desde el sofá y te lo llevamos a la mesa.
           </p>
           <div className="mt-7 flex flex-wrap items-center gap-2 sm:gap-3">
             <Boton className="flex-auto whitespace-nowrap px-3 text-sm sm:flex-none sm:px-6 sm:text-[15px]" onClick={() => ir("carta")}>Pedir a la mesa</Boton>

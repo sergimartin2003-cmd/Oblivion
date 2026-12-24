@@ -8,9 +8,9 @@ import type { EstadoBar, Linea, Mezcla, Pedido } from "./tipos";
  * a los navegadores sin canal. Para unir el móvil del cliente con la tablet del bar hace
  * falta un servidor: basta con sustituir leer(), guardar() y escuchar() por esa conexión.
  */
-const CLAVE = "oblivion:bar:v3";
-/** Versión anterior: de ella solo se rescatan las reservas */
-const CLAVE_VIEJA = "oblivion:bar:v2";
+const CLAVE = "oblivion:bar:v4";
+/** Versiones anteriores: de ellas solo se rescatan las reservas */
+const VIEJAS = ["oblivion:bar:v3", "oblivion:bar:v2"];
 const DURACION_TURNO = 14 * 3600_000;
 
 export const VACIO: EstadoBar = {
@@ -73,7 +73,7 @@ function iniciar() {
     estado = previo;
   } else {
     // Empieza un turno nuevo, pero las reservas no caducan con el turno
-    estado = { ...turnoDemo(), reservas: (previo ?? leer(CLAVE_VIEJA))?.reservas ?? [], rev: (previo?.rev ?? 0) + 1 };
+    estado = { ...turnoDemo(), reservas: [previo, ...VIEJAS.map(leer)].find(Boolean)?.reservas ?? [], rev: (previo?.rev ?? 0) + 1 };
     guardar(estado);
   }
 }
@@ -134,12 +134,12 @@ export function turnoDemo(): EstadoBar {
     turno: ya,
     contador: 6,
     pedidos: [
-      p(6, 7, 1.4, "recibido", [deRuleta(m1, "fusion", ["Tabaco fusión", "Kaloud", "Agua", "2 boquillas"]), de("coctel-1", 2)]),
-      p(5, 11, 4.2, "recibido", [de("cola", 3), de("gofre", 1, ["Lotus"])], "Una sin hielo"),
-      p(4, 3, 9.6, "preparando", [de("negro", 1, ["Doble Manzana", "Provost", "Hielo extra", "1 boquilla"]), de("copa-1", 2)]),
+      p(6, 7, 1.4, "recibido", [deRuleta(m1, "fusion", ["Tabaco fusión", "Kaloud", "Agua", "2 boquillas"]), de("mojito-sin", 2)]),
+      p(5, 11, 4.2, "recibido", [de("cola", 3), de("caz-rubio", 1, ["Hawai"])], "Una sin hielo"),
+      p(4, 3, 9.6, "preparando", [de("negro", 1, ["Doble Manzana", "Provost", "Hielo extra", "1 boquilla"]), de("redbull", 2)]),
       p(3, 14, 12.8, "camino", [deRuleta(m2, "rubio", ["Tabaco rubio", "Kaloud", "Hielo extra", "3 boquillas"])]),
-      p(2, 5, 38, "entregado", [de("botella-1"), de("rubio", 2, ["Love 66", "Kaloud", "Agua", "2 boquillas"])], "", 10),
-      p(1, 3, 52, "entregado", [de("coctel-3", 2), de("batido")]),
+      p(2, 5, 38, "entregado", [de("rubio", 2, ["Love 66", "Kaloud", "Agua", "2 boquillas"]), de("cola", 4)], "", 5),
+      p(1, 3, 52, "entregado", [de("mojito-sin", 2), de("agua")]),
     ],
     avisos: [{ id: uid(), mesa: 5, tipo: "carbon", creado: hace(2.1), atendido: null }],
     reservas: [],

@@ -1,10 +1,5 @@
-export type CategoriaId =
-  | "cachimbas"
-  | "cocteles"
-  | "copas"
-  | "botellas"
-  | "sin-alcohol"
-  | "dulce";
+/** Las categorías de la carta del local */
+export type CategoriaId = "mezcla" | "shishas" | "cazoletas" | "bebidas";
 
 export interface Producto {
   id: string;
@@ -14,13 +9,10 @@ export interface Producto {
   desc?: string | null;
   /** null = por especificar */
   precio: number | null;
-  foto?: string;
-  /** Segundo plano de la misma foto */
-  detalle?: string;
   /** Carga del tabaco: 1 rubio, 2 fusión, 3 negro */
   intensidad?: 1 | 2 | 3;
   /** Qué hay que elegir antes de añadirlo al pedido */
-  elegir?: "cachimba" | "cachimba-gofre" | "cazoleta" | "gofre";
+  elegir?: "cachimba" | "cazoleta";
   agotado?: boolean;
 }
 

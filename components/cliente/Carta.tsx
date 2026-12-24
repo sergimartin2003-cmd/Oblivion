@@ -4,37 +4,37 @@ import { Check, Flame, MapPin, Minus, Plus } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { FotoViva } from "@/components/ui/FotoViva";
-import { Inclinable } from "@/components/ui/Inclinable";
 import { TituloHumo } from "@/components/ui/TituloHumo";
 import { useCliente } from "@/context/ClienteProvider";
-import { CARTA, CATEGORIAS } from "@/lib/carta";
+import { CARTA, CATEGORIAS, SABORES } from "@/lib/carta";
 import { euros } from "@/lib/formato";
 import { PENDIENTE } from "@/lib/pendiente";
 import type { CategoriaId, Producto } from "@/lib/tipos";
 import { Personalizar } from "./Personalizar";
 
 const f = (...n: string[]) => n.map((x) => `/fotos/${x}.webp`);
-/** Fotos que acompañan a las categorías sin foto por producto */
-const AMBIENTE: Partial<Record<CategoriaId, [string[], string[]]>> = {
-  cachimbas: [f("trio", "oro", "tallado"), f("violeta", "shisha-gofre", "grabado")],
-  copas: [f("barra", "mojito", "duo"), f("chorro", "margarita-sal")],
-  botellas: [f("sala", "trio"), f("batidos", "relieve")],
-  "sin-alcohol": [f("mojito", "hielo"), f("batidos", "batido")],
+/** Fotos que acompañan a cada categoría */
+const AMBIENTE: Record<CategoriaId | "todo", [string[], string[]]> = {
+  todo: [f("trio", "barra", "tallado"), f("violeta", "chorro", "cazoletas")],
+  mezcla: [f("oro", "trio"), f("violeta", "grabado")],
+  shishas: [f("trio", "oro", "tallado"), f("violeta", "grabado")],
+  cazoletas: [f("cazoletas", "oro"), f("tallado", "violeta")],
+  bebidas: [f("barra", "mojito", "duo"), f("chorro", "hielo")],
 };
-/** Foto que sigue al cursor al pasar por cada cachimba */
-const VISTAZO: Record<string, string> = { rubio: "violeta", fusion: "trio", negro: "oro", "shisha-gofre": "shisha-gofre", vip: "tallado", "caz-rubio": "cazoletas", "caz-fusion": "cazoletas", "caz-negro": "cazoletas" };
+/** Foto que sigue al cursor al pasar por cada shisha */
+const VISTAZO: Record<string, string> = { "mezcla-mes": "grabado", rubio: "violeta", fusion: "trio", negro: "oro", vip: "tallado", "caz-rubio": "cazoletas", "caz-fusion": "cazoletas", "caz-negro": "cazoletas" };
 
 const CARGA = { 1: "Intensidad baja", 2: "Intensidad media", 3: "Intensidad alta" } as const;
 
 export function Carta() {
   const { anadir, unidades, misPedidos } = useCliente();
-  const [cat, setCat] = useState<CategoriaId>("cachimbas");
+  const [cat, setCat] = useState<CategoriaId | "todo">("todo");
   const [abierto, setAbierto] = useState<Producto | null>(null);
   const pestanas = useRef<HTMLDivElement>(null);
   const info = CATEGORIAS.find((c) => c.id === cat)!;
-  const lista = CARTA.filter((p) => p.cat === cat);
+  const grupos = CATEGORIAS.filter((c) => c.id !== "todo" && (cat === "todo" || c.id === cat));
   // Mientras no haya nada pedido, el primer botón late para que se vea dónde tocar
-  const pista = unidades || misPedidos.length ? undefined : lista.find((p) => !p.agotado)?.id;
+  const pista = unidades || misPedidos.length ? undefined : CARTA.find((p) => (cat === "todo" || p.cat === cat) && !p.agotado)?.id;
 
   useEffect(() => {
     const caja = pestanas.current;
@@ -42,7 +42,7 @@ export function Carta() {
     if (caja && b) caja.scrollTo({ left: b.offsetLeft - caja.clientWidth / 2 + b.clientWidth / 2, behavior: "smooth" });
   }, [cat]);
 
-  const cambiarCat = (id: CategoriaId) => {
+  const cambiarCat = (id: CategoriaId | "todo") => {
     setCat(id);
     // Con la lista a medias, vuelve al principio de la categoría nueva
     const arriba = document.getElementById("panel-carta")?.getBoundingClientRect().top ?? 0;
@@ -94,24 +94,38 @@ export function Carta() {
           >
             <p className="max-w-[52ch] text-hueso/75">{info.frase}</p>
 
-            {AMBIENTE[cat] ? (
-              <div className="mt-3 grid gap-10 lg:mt-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
-                <div className="order-last grid grid-cols-2 gap-3 lg:sticky lg:order-none lg:top-44 lg:self-start">
-                  <FotoViva fotos={AMBIENTE[cat][0]} alt="" sizes="(min-width: 1024px) 20vw, 45vw" className="aspect-[4/5] rounded-2xl sm:aspect-[2/3]" />
-                  <FotoViva fotos={AMBIENTE[cat][1]} alt="" sizes="(min-width: 1024px) 20vw, 45vw" desfase={1700} className="mt-6 aspect-[4/5] sm:mt-10 rounded-2xl sm:aspect-[2/3]" />
-                </div>
-                <Filas lista={lista} pista={pista} elegir={elegir} />
+            <div className="mt-3 grid gap-10 lg:mt-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
+              <div className="order-last grid grid-cols-2 gap-3 lg:sticky lg:order-none lg:top-44 lg:self-start">
+                <FotoViva fotos={AMBIENTE[cat][0]} alt="" sizes="(min-width: 1024px) 20vw, 45vw" className="aspect-[4/5] rounded-2xl sm:aspect-[2/3]" />
+                <FotoViva fotos={AMBIENTE[cat][1]} alt="" sizes="(min-width: 1024px) 20vw, 45vw" desfase={1700} className="mt-6 aspect-[4/5] rounded-2xl sm:mt-10 sm:aspect-[2/3]" />
               </div>
-            ) : (
-              <ul className={`mt-8 grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-5 ${lista.length > 3 ? "lg:grid-cols-4" : "md:grid-cols-3"}`}>
-                {lista.map((p, i) => <Tarjeta key={p.id} p={p} i={i} pista={pista === p.id} elegir={elegir} />)}
-              </ul>
-            )}
+              <div className="space-y-10">
+                {grupos.map((g) => (
+                  <section key={g.id} aria-label={g.nombre}>
+                    {cat === "todo" && <h3 className="border-b border-oro/40 pb-3 text-lg font-bold text-oro-claro">{g.nombre}</h3>}
+                    {g.id === "shishas" && <Sabores />}
+                    <Filas lista={CARTA.filter((p) => p.cat === g.id)} pista={pista} elegir={elegir} />
+                  </section>
+                ))}
+              </div>
+            </div>
           </motion.div>
         </AnimatePresence>
       </div>
       <Personalizar producto={abierto} cerrar={() => setAbierto(null)} />
     </section>
+  );
+}
+
+/** Los sabores que publica el local. Se eligen al añadir la shisha o la cazoleta */
+function Sabores() {
+  return (
+    <div className="pt-5">
+      <p className="text-sm font-semibold">Sabores disponibles</p>
+      <ul className="mt-3 flex flex-wrap gap-2">
+        {SABORES.map((x) => <li key={x} className="rounded-full bg-white/6 px-3.5 py-1.5 text-sm text-hueso/85">{x}</li>)}
+      </ul>
+    </div>
   );
 }
 
@@ -197,7 +211,7 @@ function Fila({ p, i, pista, elegir }: Ficha) {
           </span>
         )}
         <div className={`min-w-0 flex-1 transition-transform duration-500 ease-humo ${p.agotado ? "" : "lg:group-hover:translate-x-3"}`}>
-          <h3 className={`titular text-2xl leading-tight transition-colors sm:text-[1.75rem] ${p.agotado ? "" : "group-hover:text-oro-claro"}`}>{p.nombre}</h3>
+          <h4 className={`titular text-2xl leading-tight transition-colors sm:text-[1.75rem] ${p.agotado ? "" : "group-hover:text-oro-claro"}`}>{p.nombre}</h4>
           <Detalle p={p} className="mt-1.5" />
           {p.intensidad && (
             <p className="mt-2 flex items-center gap-1.5 text-xs text-niebla">
@@ -215,22 +229,6 @@ function Fila({ p, i, pista, elegir }: Ficha) {
           {!p.agotado && <Pedir p={p} pista={pista} elegir={elegir} className="sm:w-[8.5rem]" />}
         </div>
       </div>
-    </motion.li>
-  );
-}
-
-function Tarjeta({ p, i, pista, elegir }: Ficha) {
-  return (
-    <motion.li {...ENTRA} transition={{ duration: 0.8, delay: i * 0.09, ease: [0.16, 1, 0.3, 1] }} className="group relative flex flex-col">
-      <Inclinable className="overflow-hidden rounded-2xl bg-carbon">
-        <FotoViva fotos={[p.foto, p.detalle].filter((x) => x !== undefined)} alt="" sizes="(min-width: 1024px) 22vw, 46vw" desfase={i * 700} className="aspect-[4/5]" />
-      </Inclinable>
-      <div className={`mt-4 flex flex-col gap-1 ${p.precio === null ? "" : "sm:flex-row sm:items-baseline sm:justify-between sm:gap-3"}`}>
-        <h3 className="titular text-xl leading-tight transition-colors group-hover:text-oro-claro sm:text-2xl">{p.nombre}</h3>
-        <Precio p={p} />
-      </div>
-      <Detalle p={p} className="mb-4 mt-1.5" />
-      <Pedir p={p} pista={pista} elegir={elegir} className="mt-auto w-full" />
     </motion.li>
   );
 }

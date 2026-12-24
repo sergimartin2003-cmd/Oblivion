@@ -74,12 +74,12 @@ export function Panel() {
   const simular = () => {
     const mesa = 1 + Math.floor(Math.random() * LOCAL.mesas);
     const mezcla = crearMezcla(...(sortear(new Set()) as Parameters<typeof crearMezcla>));
-    const extra = alAzar(CARTA.filter((p) => p.cat === "cocteles" || p.cat === "copas"));
+    const extra = alAzar(CARTA.filter((p) => p.cat === "bebidas"));
     hacer.girar(mesa, mezcla);
     hacer.enviarPedido(
       mesa,
       [
-        { id: uid(), productoId: "mezcla", nombre: mezcla.nombre, precio: 14, cantidad: 1, cat: "cachimbas", opciones: ["Tabaco fusión", "Kaloud", "Agua", "2 boquillas"], mezcla, nota: "" },
+        { id: uid(), productoId: "mezcla", nombre: mezcla.nombre, precio: 14, cantidad: 1, cat: "shishas", opciones: ["Tabaco fusión", "Kaloud", "Agua", "2 boquillas"], mezcla, nota: "" },
         { id: uid(), productoId: extra.id, nombre: extra.nombre, precio: extra.precio, cantidad: 2, cat: extra.cat, opciones: [], nota: "" },
       ],
       "",
@@ -213,7 +213,7 @@ function Indicadores() {
   const cachimbas = pedidos
     .filter((p) => p.estado === "entregado")
     .flatMap((p) => p.lineas)
-    .filter((l) => l.cat === "cachimbas" && !l.productoId.startsWith("caz-"))
+    .filter((l) => l.cat === "shishas" || l.cat === "mezcla")
     .reduce((s, l) => s + l.cantidad, 0);
   const porMesa = new Map<number, number>();
   pedidos.forEach((p) => porMesa.set(p.mesa, (porMesa.get(p.mesa) ?? 0) + totalPedido(p)));

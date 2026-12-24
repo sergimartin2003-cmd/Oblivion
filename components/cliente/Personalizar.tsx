@@ -4,7 +4,7 @@ import { Boton } from "@/components/ui/Boton";
 import { Hoja } from "@/components/ui/Hoja";
 import { Contador, Opciones } from "@/components/ui/Opciones";
 import { useCliente } from "@/context/ClienteProvider";
-import { COBERTURAS, GESTORES, LIQUIDOS, SABORES } from "@/lib/carta";
+import { GESTORES, LIQUIDOS, SABORES } from "@/lib/carta";
 import { euros } from "@/lib/formato";
 import { PENDIENTE } from "@/lib/pendiente";
 import type { Producto } from "@/lib/tipos";
@@ -25,16 +25,14 @@ function Formulario({ producto, abierta, cerrar }: { producto: Producto | null; 
   const [gestor, setGestor] = useState("Kaloud");
   const [liquido, setLiquido] = useState("Agua");
   const [boquillas, setBoquillas] = useState(1);
-  const [cobertura, setCobertura] = useState<string | null>(null);
   if (!producto) return null;
 
   const tipo = producto.elegir;
-  const cachimba = tipo === "cachimba" || tipo === "cachimba-gofre";
+  const cachimba = tipo === "cachimba";
   const pideSabor = cachimba || tipo === "cazoleta";
-  const pideCobertura = tipo === "gofre" || tipo === "cachimba-gofre";
   const extra = cachimba ? LIQUIDOS.find((l) => l.id === liquido)!.extra : 0;
   const precio = producto.precio === null ? null : producto.precio + (extra ?? 0);
-  const falta = pideSabor && !sabor ? "Elige un sabor" : pideCobertura && !cobertura ? "Elige la cobertura" : null;
+  const falta = pideSabor && !sabor ? "Elige un sabor" : null;
 
   const listo = () => {
     anadir({
@@ -45,7 +43,6 @@ function Formulario({ producto, abierta, cerrar }: { producto: Producto | null; 
       opciones: [
         ...(pideSabor && sabor ? [sabor] : []),
         ...(cachimba ? [gestor, liquido, `${boquillas} ${boquillas === 1 ? "boquilla" : "boquillas"}`] : []),
-        ...(pideCobertura && cobertura ? [cobertura] : []),
       ],
     });
     cerrar();
@@ -72,7 +69,6 @@ function Formulario({ producto, abierta, cerrar }: { producto: Producto | null; 
           <Opciones titulo="Base" columnas lista={LIQUIDOS.map((l) => ({ id: l.id, detalle: l.extra === null ? `Suplemento: ${PENDIENTE}` : l.extra ? `+${euros(l.extra)}` : undefined }))} valor={liquido} cambiar={setLiquido} />
         </>
       )}
-      {pideCobertura && <Opciones titulo="Cobertura del gofre" lista={COBERTURAS.map((id) => ({ id }))} valor={cobertura} cambiar={setCobertura} />}
       {cachimba && (
         <div className="mt-6 flex items-center justify-between">
           <span className="text-sm font-semibold">Boquillas</span>

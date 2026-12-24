@@ -150,7 +150,7 @@ export function Ruleta() {
         productoId: "mezcla",
         nombre: mezcla.nombre,
         precio: TABACOS.find((t) => t.id === tabaco)!.precio,
-        cat: "cachimbas",
+        cat: "shishas",
         opciones: [`Tabaco ${tabaco.toLowerCase()}`, "Kaloud", liquido, "1 boquilla"],
         mezcla,
         nota: `Mezcla: ${mezcla.base} + ${mezcla.toque} + ${mezcla.final}`,

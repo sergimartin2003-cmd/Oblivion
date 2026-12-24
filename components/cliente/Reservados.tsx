@@ -9,16 +9,12 @@ import { Contador } from "@/components/ui/Opciones";
 import { PlanoSofas, type EstadoSofa } from "@/components/ui/PlanoSofas";
 import { TituloHumo } from "@/components/ui/TituloHumo";
 import { useBar } from "@/context/BarProvider";
-import { CARTA } from "@/lib/carta";
 import { PENDIENTE } from "@/lib/pendiente";
-import { euros } from "@/lib/formato";
 import { useAhora } from "@/lib/ganchos";
 import { aLas, hora as textoHora, LOCAL } from "@/lib/local";
 import { choque, duracionEn, entradas, nocheDe, sumarDias, textoFecha } from "@/lib/reservas";
 import { nombreSofa, sala, SALAS, SOFAS, sofa as verSofa, type SalaId, type Sofa } from "@/lib/sofas";
 
-/** Una vez cada nombre: mientras falten, todas las botellas se llaman igual */
-const BOTELLAS = CARTA.filter((p) => p.cat === "botellas").filter((p, i, l) => l.findIndex((x) => x.nombre === p.nombre) === i);
 const MAX = Math.max(...SOFAS.map((s) => s.plazas ?? 20));
 const campo = "mt-2 h-12 w-full rounded-2xl border border-linea bg-obsidiana px-4 text-base font-normal text-hueso placeholder:text-niebla/70 focus:border-oro focus:outline-none";
 const ficha = "min-h-11 shrink-0 rounded-2xl border border-linea px-4 text-sm font-semibold text-niebla transition-colors hover:border-oro/60 aria-pressed:border-oro aria-pressed:bg-oro/15 aria-pressed:text-hueso disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-linea";
@@ -205,10 +201,7 @@ function Formulario({ abierta, sofaIni, cerrar }: { abierta: boolean; sofaIni: n
             </label>
             <label className="block text-sm font-semibold">
               Botella en la mesa
-              <select value={botella} onChange={(e) => setBotella(e.target.value)} className={campo}>
-                <option value="">Lo vemos allí</option>
-                {BOTELLAS.map((b) => <option key={b.id} value={b.nombre}>{b.nombre}{b.precio !== null && `, ${euros(b.precio)}`}</option>)}
-              </select>
+              <input value={botella} maxLength={60} onChange={(e) => setBotella(e.target.value)} className={campo} placeholder="Si queréis una, dinos cuál" />
             </label>
             <label className="block text-sm font-semibold">
               Algo que debamos saber

@@ -37,7 +37,7 @@ Mientras está pendiente o confirmada nadie más puede pedir ese sofá a esa hor
 | --- | --- |
 | `lib/local.ts` | Dirección, teléfono, horario, número de mesas y enlace a la playlist |
 | `lib/sofas.ts` | Plano del local: zonas, sofás, plazas y posición. Es relleno hasta tener el real |
-| `lib/carta.ts` | Productos, precios y sabores. `null` o `PENDIENTE` = lo tiene que dar el bar |
+| `lib/carta.ts` | Productos, precios y sabores, copiados de la carta del local (schedulerobl.vercel.app). `null` o `PENDIENTE` = lo tiene que dar el bar |
 | `lib/pendiente.ts` | El texto que sale en lugar de cada dato sin confirmar |
 | `lib/ruleta.ts` | Ingredientes, perfiles de sabor, precios por tabaco y nombres de las mezclas |
 | `lib/reservas.ts` | Horas disponibles, solapes y estados de las reservas |
@@ -53,8 +53,7 @@ Mientras está pendiente o confirmada nadie más puede pedir ese sofá a esa hor
 2. **Acceso al panel.** `/panel` está abierto para la demo. Necesita inicio de sesión.
 3. **Fotos.** Salen de la ficha de Google Maps del local y de su web de reservas. Pide permiso al bar antes de publicar.
 4. **Datos por especificar.** Todo lo que el bar no ha publicado sale como «sergio especifíca amor». Falta:
-   - Cócteles, copas, botellas y una bebida sin alcohol: nombre, qué llevan y precio.
-   - Batido, gofre y tarta: precio (y qué llevan el batido y la tarta).
+   - Precio de la mezcla del mes: el bar la anuncia sin él.
    - Suplemento por hielo extra y por zumo, un tercer gestor de calor y la explicación de Kaloud y Provost.
    - Un hueco por carrete de la ruleta, y el dulzor y frescor de cada sabor.
    - Número de mesas, zonas, sofás, plazas y plano. Al tenerlos, pon `mesasConfirmadas: true` en `lib/local.ts`.
