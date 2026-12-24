@@ -4,7 +4,7 @@ import { BellRing, CreditCard, Banknote, Flame, HandPlatter, Music2, Receipt, Sh
 import { useEffect, useRef, useState } from "react";
 import { useBar } from "@/context/BarProvider";
 import { useCliente } from "@/context/ClienteProvider";
-import { euros } from "@/lib/formato";
+import { euros, faltaPrecio } from "@/lib/formato";
 import { useSeccion } from "@/lib/ganchos";
 import { LOCAL } from "@/lib/local";
 import { ambiente, vibrar } from "@/lib/sonido";
@@ -19,7 +19,7 @@ const ESTADO: Record<EstadoPedido, string> = {
 
 /** Barra fija al alcance del pulgar: música, pedido y servicio de mesa */
 export function Barra() {
-  const { unidades, subtotal, misPedidos, mesa, abrirCarrito, aviso } = useCliente();
+  const { lineas, unidades, subtotal, misPedidos, mesa, abrirCarrito, aviso } = useCliente();
   const [servicio, setServicio] = useState(false);
   const enMarcha = misPedidos.find((p) => p.estado !== "entregado");
   const hayPedido = misPedidos.length > 0;
@@ -62,7 +62,7 @@ export function Barra() {
               <motion.span key={unidades} initial={{ scale: 1.5 }} animate={{ scale: 1 }} className="grid size-6 place-items-center rounded-full bg-obsidiana text-xs text-oro-claro tabular-nums">
                 {unidades}
               </motion.span>
-              <span className="tabular-nums">{euros(subtotal)}</span>
+              {!faltaPrecio(lineas) && <span className="tabular-nums">{euros(subtotal)}</span>}
             </>
           ) : enMarcha ? (
             <>

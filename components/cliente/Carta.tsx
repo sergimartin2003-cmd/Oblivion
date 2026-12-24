@@ -9,6 +9,7 @@ import { TituloHumo } from "@/components/ui/TituloHumo";
 import { useCliente } from "@/context/ClienteProvider";
 import { CARTA, CATEGORIAS } from "@/lib/carta";
 import { euros } from "@/lib/formato";
+import { PENDIENTE } from "@/lib/pendiente";
 import type { CategoriaId, Producto } from "@/lib/tipos";
 import { Personalizar } from "./Personalizar";
 
@@ -23,7 +24,7 @@ const AMBIENTE: Partial<Record<CategoriaId, [string[], string[]]>> = {
 /** Foto que sigue al cursor al pasar por cada cachimba */
 const VISTAZO: Record<string, string> = { rubio: "violeta", fusion: "trio", negro: "oro", "shisha-gofre": "shisha-gofre", vip: "tallado", "caz-rubio": "cazoletas", "caz-fusion": "cazoletas", "caz-negro": "cazoletas" };
 
-const CARGA = { 1: "Carga suave", 2: "Carga media", 3: "Carga alta" } as const;
+const CARGA = { 1: "Intensidad baja", 2: "Intensidad media", 3: "Intensidad alta" } as const;
 
 export function Carta() {
   const { anadir, unidades, misPedidos } = useCliente();
@@ -197,7 +198,7 @@ function Fila({ p, i, pista, elegir }: Ficha) {
         )}
         <div className={`min-w-0 flex-1 transition-transform duration-500 ease-humo ${p.agotado ? "" : "lg:group-hover:translate-x-3"}`}>
           <h3 className={`titular text-2xl leading-tight transition-colors sm:text-[1.75rem] ${p.agotado ? "" : "group-hover:text-oro-claro"}`}>{p.nombre}</h3>
-          <p className="mt-1.5 text-sm leading-relaxed text-niebla">{p.desc}</p>
+          <Detalle p={p} className="mt-1.5" />
           {p.intensidad && (
             <p className="mt-2 flex items-center gap-1.5 text-xs text-niebla">
               <span className="flex" aria-hidden>
@@ -210,7 +211,7 @@ function Fila({ p, i, pista, elegir }: Ficha) {
           )}
         </div>
         <div className="flex w-[6.75rem] shrink-0 flex-col items-stretch gap-2.5 text-center sm:w-auto sm:flex-row sm:items-center sm:gap-5">
-          <span className="text-lg font-bold tabular-nums sm:text-base">{p.agotado ? "Agotada" : euros(p.precio)}</span>
+          <Precio p={p} className="text-lg sm:text-base" />
           {!p.agotado && <Pedir p={p} pista={pista} elegir={elegir} className="sm:w-[8.5rem]" />}
         </div>
       </div>
@@ -224,14 +225,24 @@ function Tarjeta({ p, i, pista, elegir }: Ficha) {
       <Inclinable className="overflow-hidden rounded-2xl bg-carbon">
         <FotoViva fotos={[p.foto, p.detalle].filter((x) => x !== undefined)} alt="" sizes="(min-width: 1024px) 22vw, 46vw" desfase={i * 700} className="aspect-[4/5]" />
       </Inclinable>
-      <div className="mt-4 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
+      <div className={`mt-4 flex flex-col gap-1 ${p.precio === null ? "" : "sm:flex-row sm:items-baseline sm:justify-between sm:gap-3"}`}>
         <h3 className="titular text-xl leading-tight transition-colors group-hover:text-oro-claro sm:text-2xl">{p.nombre}</h3>
-        <span className="shrink-0 font-bold tabular-nums">{euros(p.precio)}</span>
+        <Precio p={p} />
       </div>
-      <p className="mb-4 mt-1.5 text-sm leading-relaxed text-niebla">{p.desc}</p>
+      <Detalle p={p} className="mb-4 mt-1.5" />
       <Pedir p={p} pista={pista} elegir={elegir} className="mt-auto w-full" />
     </motion.li>
   );
+}
+
+function Detalle({ p, className }: { p: Producto; className: string }) {
+  if (p.desc === undefined) return null;
+  return <p className={`text-sm leading-relaxed text-niebla ${className}`}>{p.desc ?? <>Qué lleva: <span className="text-oro-claro">{PENDIENTE}</span></>}</p>;
+}
+
+function Precio({ p, className = "" }: { p: Producto; className?: string }) {
+  if (p.precio === null) return <span className="text-sm leading-snug text-niebla">Precio: <span className="font-semibold text-oro-claro">{PENDIENTE}</span></span>;
+  return <span className={`shrink-0 font-bold tabular-nums ${className}`}>{p.agotado ? "Agotada" : euros(p.precio)}</span>;
 }
 
 /** Botón de pedir. Al añadir algo se convierte en contador, y toda la ficha sirve para tocar */

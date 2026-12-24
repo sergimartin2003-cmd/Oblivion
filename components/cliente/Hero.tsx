@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent } from "rea
 import { Boton } from "@/components/ui/Boton";
 import { useBar } from "@/context/BarProvider";
 import { useAhora, useCalma } from "@/lib/ganchos";
-import { estadoLocal } from "@/lib/local";
+import { estadoLocal, LOCAL } from "@/lib/local";
+import { PENDIENTE } from "@/lib/pendiente";
 import { Chispas } from "./Chispas";
 import { Humo } from "./Humo";
 
@@ -105,7 +106,7 @@ export function Hero() {
                 <span>{local.texto}</span>
                 {local.abierto && (
                   <span className="text-oro-claro">
-                    {libres === 0 ? "Completo por ahora" : libres === 1 ? "Queda la última mesa" : libres <= 3 ? `Últimas ${libres} mesas` : `${libres} mesas libres`}
+                    {!LOCAL.mesasConfirmadas ? `Mesas libres: ${PENDIENTE}` : libres === 0 ? "Completo por ahora" : libres === 1 ? "Queda la última mesa" : libres <= 3 ? `Últimas ${libres} mesas` : `${libres} mesas libres`}
                   </span>
                 )}
               </>

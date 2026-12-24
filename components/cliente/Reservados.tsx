@@ -10,14 +10,16 @@ import { PlanoSofas, type EstadoSofa } from "@/components/ui/PlanoSofas";
 import { TituloHumo } from "@/components/ui/TituloHumo";
 import { useBar } from "@/context/BarProvider";
 import { CARTA } from "@/lib/carta";
+import { PENDIENTE } from "@/lib/pendiente";
 import { euros } from "@/lib/formato";
 import { useAhora } from "@/lib/ganchos";
 import { aLas, hora as textoHora, LOCAL } from "@/lib/local";
 import { choque, duracionEn, entradas, nocheDe, sumarDias, textoFecha } from "@/lib/reservas";
 import { nombreSofa, sala, SALAS, SOFAS, sofa as verSofa, type SalaId, type Sofa } from "@/lib/sofas";
 
-const BOTELLAS = CARTA.filter((p) => p.cat === "botellas");
-const MAX = Math.max(...SOFAS.map((s) => s.plazas));
+/** Una vez cada nombre: mientras falten, todas las botellas se llaman igual */
+const BOTELLAS = CARTA.filter((p) => p.cat === "botellas").filter((p, i, l) => l.findIndex((x) => x.nombre === p.nombre) === i);
+const MAX = Math.max(...SOFAS.map((s) => s.plazas ?? 20));
 const campo = "mt-2 h-12 w-full rounded-2xl border border-linea bg-obsidiana px-4 text-base font-normal text-hueso placeholder:text-niebla/70 focus:border-oro focus:outline-none";
 const ficha = "min-h-11 shrink-0 rounded-2xl border border-linea px-4 text-sm font-semibold text-niebla transition-colors hover:border-oro/60 aria-pressed:border-oro aria-pressed:bg-oro/15 aria-pressed:text-hueso disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:border-linea";
 
@@ -34,13 +36,14 @@ export function Reservados() {
         <div className="grid items-end gap-8 md:grid-cols-[1.2fr_1fr] md:gap-16">
           <TituloHumo texto="Tu sofá. Tu botella. *Tu gente.*" className="text-[clamp(2.9rem,12vw,6rem)]" />
           <div>
-            <p className="max-w-[42ch] leading-relaxed text-hueso/75">Toca un sofá del plano y es tuyo para esa noche. El bar lo confirma y al llegar está todo puesto.</p>
+            <p className="max-w-[42ch] leading-relaxed text-hueso/75">Toca un sofá del plano y elige noche y hora. El bar revisa tu reserva y te la confirma.</p>
             <Boton className="mt-6" onClick={() => abrir(null)}>Reservar sofá</Boton>
           </div>
         </div>
         <div className="mt-10 grid gap-4 md:mt-14 lg:grid-cols-[1.75fr_1fr]">
           <div className="rounded-[1.75rem] border border-linea bg-carbon/70 p-2 sm:p-5">
             <PlanoSofas estadoDe={() => "libre"} elegido={null} elegir={abrir} />
+            <PlanoPendiente />
           </div>
           <FotoViva fotos={["/fotos/sala.webp", "/fotos/batidos.webp", "/fotos/shisha-gofre.webp", "/fotos/trio.webp"]} alt="Las salas de Oblivion, con sofás capitoné, luz azul y pared de relieve" sizes="(min-width: 1024px) 32vw, 100vw" className="aspect-[4/3] rounded-[1.75rem] lg:aspect-auto" />
         </div>
@@ -80,12 +83,12 @@ function Formulario({ abierta, sofaIni, cerrar }: { abierta: boolean; sofaIni: n
     setSofa(sofaIni);
     // En el móvil el plano entero se queda pequeño: se acerca a la sala del sofá tocado
     if (window.innerWidth < 640) setZoom(s.sala);
-    setPersonas((p) => Math.min(p, s.plazas));
+    setPersonas((p) => Math.min(p, s.plazas ?? p));
   }, [abierta, sofaIni]);
 
   const estadoDe = (s: Sofa): EstadoSofa => {
     if (inicio !== null && choque(estado.reservas, { sofa: s.n, fecha, inicio, duracion: dura })) return "ocupado";
-    return s.plazas < personas ? "pequeno" : "libre";
+    return s.plazas !== null && s.plazas < personas ? "pequeno" : "libre";
   };
   const elegido = sofa ? verSofa(sofa) : undefined;
   const sofaOk = !!elegido && estadoDe(elegido) === "libre";
@@ -176,6 +179,7 @@ function Formulario({ abierta, sofaIni, cerrar }: { abierta: boolean; sofaIni: n
           </div>
           <div className="mt-3 rounded-3xl border border-linea bg-obsidiana p-1.5 sm:p-4">
             <PlanoSofas estadoDe={estadoDe} elegido={sofaOk ? sofa : null} elegir={(n) => { setSofa(n); setPerdido(false); }} zoom={zoom} />
+            <PlanoPendiente />
           </div>
           <p className="mt-3 min-h-10 text-sm" aria-live="polite">
             {perdido ? (
@@ -183,7 +187,7 @@ function Formulario({ abierta, sofaIni, cerrar }: { abierta: boolean; sofaIni: n
             ) : elegido && !sofaOk ? (
               <span className="text-brasa">{nombreSofa(elegido.n)} {estadoDe(elegido) === "ocupado" ? "está cogido a esa hora. Prueba otra hora u otro sofá." : `es para ${elegido.plazas}. Elige uno más grande.`}</span>
             ) : elegido ? (
-              <><b className="text-oro-claro">{nombreSofa(elegido.n)}</b> en {sala(elegido.sala).nombre}, hasta {elegido.plazas} personas{inicio !== null ? `. Vuestro de ${textoHora(inicio)} a ${textoHora(inicio + dura)}.` : "."}</>
+              <><b className="text-oro-claro">{nombreSofa(elegido.n)}</b>, {sala(elegido.sala).nombre}. Plazas: <span className="text-oro-claro">{elegido.plazas ?? PENDIENTE}</span>.{inicio !== null && <> Desde {aLas(inicio).slice(2)}, hasta <span className="text-oro-claro">{PENDIENTE}</span>.</>}</>
             ) : (
               <span className="text-niebla">Toca un sofá del plano.</span>
             )}
@@ -203,7 +207,7 @@ function Formulario({ abierta, sofaIni, cerrar }: { abierta: boolean; sofaIni: n
               Botella en la mesa
               <select value={botella} onChange={(e) => setBotella(e.target.value)} className={campo}>
                 <option value="">Lo vemos allí</option>
-                {BOTELLAS.map((b) => <option key={b.id} value={b.nombre}>{b.nombre}, {euros(b.precio)}</option>)}
+                {BOTELLAS.map((b) => <option key={b.id} value={b.nombre}>{b.nombre}{b.precio !== null && `, ${euros(b.precio)}`}</option>)}
               </select>
             </label>
             <label className="block text-sm font-semibold">
@@ -215,6 +219,11 @@ function Formulario({ abierta, sofaIni, cerrar }: { abierta: boolean; sofaIni: n
       )}
     </Hoja>
   );
+}
+
+function PlanoPendiente() {
+  if (SOFAS.every((s) => s.plazas !== null)) return null;
+  return <p className="px-3 pb-3 pt-1 text-sm text-niebla">Sofás, plazas y distribución: <span className="font-semibold text-oro-claro">{PENDIENTE}</span></p>;
 }
 
 function Resumen({ r }: { r: ReturnType<typeof useBar>["estado"]["reservas"][number] }) {
@@ -233,7 +242,7 @@ function Resumen({ r }: { r: ReturnType<typeof useBar>["estado"]["reservas"][num
       <div>
         <p className="titular text-4xl italic text-oro-claro">{nombreSofa(r.sofa)}, {sala(s.sala).nombre}</p>
         <p className="mt-3 leading-relaxed text-hueso/80">
-          {textoFecha(r.fecha)}, de {textoHora(r.inicio)} a {textoHora(r.inicio + r.duracion)}. {r.personas} {r.personas === 1 ? "persona" : "personas"}, a nombre de {r.nombre}. {r.botella ? `${r.botella}.` : "Botella por decidir."}
+          {textoFecha(r.fecha)}, {aLas(r.inicio)}. {r.personas} {r.personas === 1 ? "persona" : "personas"}, a nombre de {r.nombre}. {r.botella ? `${r.botella}.` : "Botella por decidir."}
         </p>
         <AnimatePresence mode="wait">
           <motion.p key={r.estado} initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="mt-5 flex items-center gap-3 rounded-2xl border border-linea p-4 text-sm font-semibold">

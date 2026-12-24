@@ -36,8 +36,9 @@ Mientras está pendiente o confirmada nadie más puede pedir ese sofá a esa hor
 | Archivo | Para qué |
 | --- | --- |
 | `lib/local.ts` | Dirección, teléfono, horario, número de mesas y enlace a la playlist |
-| `lib/sofas.ts` | Plano del local: salas, sofás, plazas y posición. La distribución actual es orientativa |
-| `lib/carta.ts` | Productos, precios y sabores. `real: true` = publicado por el local; sin marcar = ejemplo por confirmar |
+| `lib/sofas.ts` | Plano del local: zonas, sofás, plazas y posición. Es relleno hasta tener el real |
+| `lib/carta.ts` | Productos, precios y sabores. `null` o `PENDIENTE` = lo tiene que dar el bar |
+| `lib/pendiente.ts` | El texto que sale en lugar de cada dato sin confirmar |
 | `lib/ruleta.ts` | Ingredientes, perfiles de sabor, precios por tabaco y nombres de las mezclas |
 | `lib/reservas.ts` | Horas disponibles, solapes y estados de las reservas |
 | `lib/store.ts` | Estado compartido y comandas de ejemplo. No hay reservas de ejemplo |
@@ -51,5 +52,11 @@ Mientras está pendiente o confirmada nadie más puede pedir ese sofá a esa hor
    de `lib/store.ts` por una base de datos en tiempo real (Supabase, por ejemplo).
 2. **Acceso al panel.** `/panel` está abierto para la demo. Necesita inicio de sesión.
 3. **Fotos.** Salen de la ficha de Google Maps del local y de su web de reservas. Pide permiso al bar antes de publicar.
-4. **Precios.** Confirma con el bar todo lo que no lleve `real: true`, y también los sofás, sus plazas y las salas de `lib/sofas.ts`.
+4. **Datos por especificar.** Todo lo que el bar no ha publicado sale como «sergio especifíca amor». Falta:
+   - Cócteles, copas, botellas y una bebida sin alcohol: nombre, qué llevan y precio.
+   - Batido, gofre y tarta: precio (y qué llevan el batido y la tarta).
+   - Suplemento por hielo extra y por zumo, un tercer gestor de calor y la explicación de Kaloud y Provost.
+   - Un hueco por carrete de la ruleta, y el dulzor y frescor de cada sabor.
+   - Número de mesas, zonas, sofás, plazas y plano. Al tenerlos, pon `mesasConfirmadas: true` en `lib/local.ts`.
+   - Cuánto dura una reserva (`DURACION_RESERVA`, ahora 2 h 30 de relleno).
 5. **Datos personales.** El formulario de reserva pide nombre y teléfono: hace falta política de privacidad.

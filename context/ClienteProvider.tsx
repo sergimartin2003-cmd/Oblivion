@@ -5,7 +5,7 @@ import { totalLineas, uid } from "@/lib/formato";
 import type { Linea, Pedido } from "@/lib/tipos";
 import { useBar } from "./BarProvider";
 
-const CLAVE = "oblivion:cliente:v1";
+const CLAVE = "oblivion:cliente:v2";
 
 interface Valor {
   mesa: number | null;

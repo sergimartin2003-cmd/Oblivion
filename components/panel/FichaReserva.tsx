@@ -64,8 +64,8 @@ export function FichaReserva({ inicial, noche, cerrar, mover, guardada, borrar }
   horas.sort((x, y) => x - y);
   const duraciones = h ? [...new Set([...DURACIONES.filter((d) => b.inicio + d <= h.cierra), b.duracion, h.cierra - b.inicio])].filter((d) => d > 0).sort((x, y) => x - y) : [b.duracion];
   const tapa = ocupa(b as Reserva) ? choque(estado.reservas, b, b.id) : undefined;
-  const plazas = verSofa(b.sofa)?.plazas ?? 0;
-  const libres = SOFAS.filter((s) => s.plazas >= b.personas && !choque(estado.reservas, { ...b, sofa: s.n }, b.id)).sort((x, y) => x.plazas - y.plazas);
+  const plazas = verSofa(b.sofa)?.plazas ?? 99;
+  const libres = SOFAS.filter((s) => (s.plazas ?? 99) >= b.personas && !choque(estado.reservas, { ...b, sofa: s.n }, b.id)).sort((x, y) => (x.plazas ?? 0) - (y.plazas ?? 0) || x.n - y.n);
   const cambiado = !viva || (Object.keys(inicial) as (keyof Borrador)[]).some((k) => k !== "estado" && b[k] !== viva[k as keyof Reserva]);
 
   const guardar = (e: FormEvent) => {
@@ -163,7 +163,7 @@ export function FichaReserva({ inicial, noche, cerrar, mover, guardada, borrar }
             <select value={b.sofa} onChange={(e) => poner({ sofa: Number(e.target.value) })} className={campo}>
               {SALAS.map((s) => (
                 <optgroup key={s.id} label={s.nombre}>
-                  {SOFAS.filter((x) => x.sala === s.id).map((x) => <option key={x.n} value={x.n}>{nombreSofa(x.n)}, {x.plazas} plazas</option>)}
+                  {SOFAS.filter((x) => x.sala === s.id).map((x) => <option key={x.n} value={x.n}>{nombreSofa(x.n)}{x.plazas !== null && `, ${x.plazas} plazas`}</option>)}
                 </optgroup>
               ))}
             </select>
@@ -183,7 +183,7 @@ export function FichaReserva({ inicial, noche, cerrar, mover, guardada, borrar }
             <div className="mt-3">
               <p className="text-niebla">Libres a esa hora:</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                {libres.slice(0, 6).map((s) => <button key={s.n} type="button" onClick={() => poner({ sofa: s.n })} className="min-h-11 rounded-xl border border-oro/50 px-3 font-semibold text-oro-claro transition-colors hover:bg-oro hover:text-obsidiana">{nombreSofa(s.n)}, {s.plazas} pl.</button>)}
+                {libres.slice(0, 6).map((s) => <button key={s.n} type="button" onClick={() => poner({ sofa: s.n })} className="min-h-11 rounded-xl border border-oro/50 px-3 font-semibold text-oro-claro transition-colors hover:bg-oro hover:text-obsidiana">{nombreSofa(s.n)}{s.plazas !== null && `, ${s.plazas} pl.`}</button>)}
               </div>
             </div>
           )}
@@ -195,7 +195,7 @@ export function FichaReserva({ inicial, noche, cerrar, mover, guardada, borrar }
               Botella en la mesa
               <select value={b.botella} onChange={(e) => poner({ botella: e.target.value })} className={campo}>
                 <option value="">Por decidir</option>
-                {CARTA.filter((p) => p.cat === "botellas").map((p) => <option key={p.id}>{p.nombre}</option>)}
+                {[...new Set(CARTA.filter((p) => p.cat === "botellas").map((p) => p.nombre))].map((n) => <option key={n}>{n}</option>)}
               </select>
             </label>
             <div className="grid grid-cols-2 gap-3">

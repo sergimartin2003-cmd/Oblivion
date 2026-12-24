@@ -2,7 +2,7 @@
 import { Cake, Globe, MessageSquareText, Phone, Wine } from "lucide-react";
 import { hora, horarioDe } from "@/lib/local";
 import { aFecha, ESTADOS, fechaISO, lunesDe, ocupa, ocupacion, sumarDias, textoFecha } from "@/lib/reservas";
-import { nombreSofa, sala as verSala, SALAS, SOFAS, sofa as verSofa, type SalaId } from "@/lib/sofas";
+import { nombreSofa, textoPlazas, sala as verSala, SALAS, SOFAS, sofa as verSofa, type SalaId } from "@/lib/sofas";
 import type { EstadoReserva, Reserva } from "@/lib/tipos";
 import { pasosDe } from "./FichaReserva";
 
@@ -49,7 +49,7 @@ export function VistaSemana({ fecha, hoy, reservas, sala, abrir, crear, irA }: {
               <tr key={s.n}>
                 <th className="sticky left-0 z-10 border-r border-t border-linea bg-carbon px-3 py-2 align-top leading-tight">
                   <span className="block text-sm font-bold">{nombreSofa(s.n)}</span>
-                  <span className="text-xs font-normal text-niebla">{s.plazas} plazas</span>
+                  <span className="block text-[11px] font-normal leading-[1.15] text-niebla">{textoPlazas(s)}</span>
                 </th>
                 {dias.map((d) => {
                   const suyas = vivas.filter((r) => r.fecha === d && r.sofa === s.n);

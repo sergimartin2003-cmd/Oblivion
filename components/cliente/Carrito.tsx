@@ -5,9 +5,11 @@ import { useState } from "react";
 import { Boton } from "@/components/ui/Boton";
 import { Hoja } from "@/components/ui/Hoja";
 import { Contador } from "@/components/ui/Opciones";
+import { Total } from "@/components/ui/Total";
 import { useBar } from "@/context/BarProvider";
 import { useCliente } from "@/context/ClienteProvider";
-import { euros, horaDe, totalPedido } from "@/lib/formato";
+import { euros, horaDe } from "@/lib/formato";
+import { PENDIENTE } from "@/lib/pendiente";
 import { timbrePedido, vibrar } from "@/lib/sonido";
 import type { EstadoPedido, Linea, Pedido } from "@/lib/tipos";
 
@@ -53,7 +55,7 @@ export function Carrito() {
                 {unidades} {unidades === 1 ? "artículo" : "artículos"}
                 {propina > 0 && `, propina ${euros(propina)}`}
               </span>
-              <span className="titular text-3xl tabular-nums">{euros(subtotal + propina)}</span>
+              <Total lineas={lineas} extra={propina} className="titular text-3xl" />
             </div>
             <Boton onClick={enviar} iman={false} className="w-full">
               Enviar a barra{mesa ? `, mesa ${mesa}` : ""}
@@ -89,7 +91,7 @@ export function Carrito() {
                 <label key={v} className="flex min-h-12 flex-col items-center justify-center rounded-xl border border-linea text-sm text-niebla transition-colors has-checked:border-oro has-checked:bg-oro/12 has-checked:text-hueso has-focus-visible:outline-2 has-focus-visible:outline-oro-claro">
                   <input type="radio" name="propina" className="sr-only" checked={pct === v} onChange={() => setPct(v)} />
                   <span className="font-semibold">{v ? `${v} %` : "No"}</span>
-                  {v > 0 && <span className="text-xs tabular-nums">{euros((subtotal * v) / 100)}</span>}
+                  {v > 0 && subtotal > 0 && <span className="text-xs tabular-nums">{euros((subtotal * v) / 100)}</span>}
                 </label>
               ))}
             </div>
@@ -107,7 +109,7 @@ export function Carrito() {
           </ul>
           <p className="mt-5 flex justify-between text-sm">
             <span className="text-niebla">Llevas en la mesa</span>
-            <span className="font-semibold tabular-nums">{euros(misPedidos.reduce((s, p) => s + totalPedido(p) + p.propina, 0))}</span>
+            <Total lineas={misPedidos.flatMap((p) => p.lineas)} extra={misPedidos.reduce((s, p) => s + p.propina, 0)} className="font-semibold" />
           </p>
         </div>
       )}
@@ -154,7 +156,7 @@ function LineaPedido({ l }: { l: Linea }) {
           )}
           {l.opciones.length > 0 && <p className="mt-1 text-sm text-niebla">{l.opciones.join(", ")}</p>}
         </div>
-        <span className="shrink-0 font-semibold tabular-nums">{euros(l.precio * l.cantidad)}</span>
+        {l.precio === null ? <span className="max-w-[7.5rem] text-right text-xs leading-snug text-niebla">Precio: <span className="font-semibold text-oro-claro">{PENDIENTE}</span></span> : <span className="shrink-0 font-semibold tabular-nums">{euros(l.precio * l.cantidad)}</span>}
       </div>
       <div className="mt-3 flex items-center justify-between gap-3">
         {l.mezcla ? (

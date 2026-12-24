@@ -8,7 +8,8 @@ import { TituloHumo } from "@/components/ui/TituloHumo";
 import { useBar } from "@/context/BarProvider";
 import { useCliente } from "@/context/ClienteProvider";
 import { euros } from "@/lib/formato";
-import { alAzar, CARRETES, crearMezcla, filtrar, perfil, sortear, TABACOS, VIBES, type Ingrediente, type Tabaco, type Vibe } from "@/lib/ruleta";
+import { PENDIENTE } from "@/lib/pendiente";
+import { alAzar, CARRETES, crearMezcla, filtrar, sortear, TABACOS, VIBES, type Ingrediente, type Tabaco, type Vibe } from "@/lib/ruleta";
 import { acorde, clicCarrete, topeCarrete, vibrar } from "@/lib/sonido";
 import type { Mezcla } from "@/lib/tipos";
 import { CARAS, Carrete, PASO } from "./Carrete";
@@ -161,8 +162,7 @@ export function Ruleta() {
   };
 
   const origen = useCallback((w: number, h: number): [number, number] => [w / 2, h * 0.42], []);
-  const p = resultado && perfil(resultado.ingredientes, tabaco);
-  const precio = TABACOS.find((t) => t.id === tabaco)!.precio;
+  const { precio, intensidad } = TABACOS.find((t) => t.id === tabaco)!;
 
   return (
     <section id="ruleta" className="relative scroll-mt-0 overflow-hidden pb-20 pt-24 md:pb-32 md:pt-36">
@@ -224,7 +224,7 @@ export function Ruleta() {
 
             <div aria-live="polite">
               <AnimatePresence initial={false}>
-                {resultado && p && (
+                {resultado && (
                   <motion.div
                     key="resultado"
                     initial={{ height: 0, opacity: 0 }}
@@ -247,9 +247,9 @@ export function Ruleta() {
                       </p>
 
                       <dl className="mt-6 space-y-3">
-                        <Barra nombre="Dulzor" valor={p.dulzor} color="bg-oro" />
-                        <Barra nombre="Frescor" valor={p.frescor} color="bg-led" />
-                        <Barra nombre="Intensidad" valor={p.intensidad} color="bg-brasa" />
+                        <Perfil nombre="Dulzor" />
+                        <Perfil nombre="Frescor" />
+                        <Perfil nombre="Intensidad" valor={intensidad} />
                       </dl>
 
                       <fieldset className="mt-6">
@@ -281,20 +281,24 @@ export function Ruleta() {
   );
 }
 
-function Barra({ nombre, valor, color }: { nombre: string; valor: number; color: string }) {
+const NIVEL = { Baja: 0.33, Media: 0.66, Alta: 1 };
+
+/** La intensidad sale del tabaco elegido. Dulzor y frescor los tiene que dar el bar para cada sabor */
+function Perfil({ nombre, valor }: { nombre: string; valor?: keyof typeof NIVEL }) {
   return (
-    <div className="grid grid-cols-[5.5rem_1fr_2.2rem] items-center gap-3 text-sm">
+    <div className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 text-sm">
       <dt className="text-niebla">{nombre}</dt>
       <dd className="contents">
-        <span className="h-1.5 overflow-hidden rounded-full bg-white/8">
-          <motion.span
-            className={`block h-full origin-left rounded-full ${color}`}
-            initial={{ scaleX: 0 }}
-            animate={{ scaleX: valor / 100 }}
-            transition={{ duration: 1, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-          />
-        </span>
-        <span className="text-right font-semibold tabular-nums">{valor}</span>
+        {valor ? (
+          <>
+            <span className="h-1.5 overflow-hidden rounded-full bg-white/8">
+              <motion.span className="block h-full origin-left rounded-full bg-brasa" initial={{ scaleX: 0 }} animate={{ scaleX: NIVEL[valor] }} transition={{ duration: 1, delay: 0.25, ease: [0.16, 1, 0.3, 1] }} />
+            </span>
+            <span className="text-right font-semibold">{valor}</span>
+          </>
+        ) : (
+          <span className="col-span-2 font-semibold text-oro-claro">{PENDIENTE}</span>
+        )}
       </dd>
     </div>
   );

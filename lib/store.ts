@@ -1,5 +1,6 @@
-import type { EstadoBar, Linea, Mezcla, Pedido } from "./tipos";
+import { producto } from "./carta";
 import { uid } from "./formato";
+import type { EstadoBar, Linea, Mezcla, Pedido } from "./tipos";
 
 /**
  * Estado compartido entre pestañas del mismo navegador.
@@ -7,7 +8,9 @@ import { uid } from "./formato";
  * a los navegadores sin canal. Para unir el móvil del cliente con la tablet del bar hace
  * falta un servidor: basta con sustituir leer(), guardar() y escuchar() por esa conexión.
  */
-const CLAVE = "oblivion:bar:v2";
+const CLAVE = "oblivion:bar:v3";
+/** Versión anterior: de ella solo se rescatan las reservas */
+const CLAVE_VIEJA = "oblivion:bar:v2";
 const DURACION_TURNO = 14 * 3600_000;
 
 export const VACIO: EstadoBar = {
@@ -27,9 +30,9 @@ let iniciado = false;
 const oyentes = new Set<() => void>();
 const avisar = () => oyentes.forEach((f) => f());
 
-function leer(): EstadoBar | null {
+function leer(clave = CLAVE): EstadoBar | null {
   try {
-    const t = localStorage.getItem(CLAVE);
+    const t = localStorage.getItem(clave);
     return t ? (JSON.parse(t) as EstadoBar) : null;
   } catch {
     return null;
@@ -70,7 +73,7 @@ function iniciar() {
     estado = previo;
   } else {
     // Empieza un turno nuevo, pero las reservas no caducan con el turno
-    estado = { ...turnoDemo(), reservas: previo?.reservas ?? [], rev: (previo?.rev ?? 0) + 1 };
+    estado = { ...turnoDemo(), reservas: (previo ?? leer(CLAVE_VIEJA))?.reservas ?? [], rev: (previo?.rev ?? 0) + 1 };
     guardar(estado);
   }
 }
@@ -102,16 +105,12 @@ export const turnoVacio = (): EstadoBar => ({ ...VACIO, turno: Date.now() });
 
 /* ---------- Pedidos de ejemplo ---------- */
 
-const linea = (
-  productoId: string,
-  nombre: string,
-  precio: number,
-  cat: Linea["cat"],
-  cantidad = 1,
-  opciones: string[] = [],
-  mezcla?: Mezcla,
-  nota = "",
-): Linea => ({ id: uid(), productoId, nombre, precio, cat, cantidad, opciones, mezcla, nota });
+/** Nombre y precio salen de la carta, así los ejemplos no se inventan nada */
+const de = (id: string, cantidad = 1, opciones: string[] = []): Linea => {
+  const { nombre, precio, cat } = producto(id);
+  return { id: uid(), productoId: id, nombre, precio, cat, cantidad, opciones, nota: "" };
+};
+const deRuleta = (mezcla: Mezcla, tabaco: "rubio" | "fusion" | "negro", opciones: string[]): Linea => ({ ...de(tabaco, 1, opciones), productoId: "mezcla", nombre: mezcla.nombre, mezcla });
 
 export function turnoDemo(): EstadoBar {
   const ya = Date.now();
@@ -135,18 +134,12 @@ export function turnoDemo(): EstadoBar {
     turno: ya,
     contador: 6,
     pedidos: [
-      p(6, 7, 1.4, "recibido", [
-        linea("mezcla", m1.nombre, 14, "cachimbas", 1, ["Fusión", "Kaloud", "Agua", "2 boquillas"], m1),
-        linea("amnesia", "Amnesia Roja", 9, "cocteles", 2),
-      ]),
-      p(5, 11, 4.2, "recibido", [linea("cola", "Coca-Cola o Zero", 2.5, "sin-alcohol", 3), linea("gofre", "Gofre con nata", 5.5, "dulce", 1, ["Lotus"])], "Una sin hielo"),
-      p(4, 3, 9.6, "preparando", [
-        linea("negro", "Tabaco negro", 16, "cachimbas", 1, ["Doble Manzana", "Provost", "Hielo extra", "1 boquilla"]),
-        linea("gin", "Gin-tonic", 9, "copas", 2),
-      ]),
-      p(3, 14, 12.8, "camino", [linea("mezcla", m2.nombre, 12, "cachimbas", 1, ["Rubio", "Kaloud", "Hielo extra", "3 boquillas"], m2)]),
-      p(2, 5, 38, "entregado", [linea("b-barcelo", "Barceló Añejo 70 cl", 80, "botellas"), linea("rubio", "Tabaco rubio", 12, "cachimbas", 2, ["Love 66", "Kaloud", "Agua", "2 boquillas"])], "", 10),
-      p(1, 3, 52, "entregado", [linea("mojito", "Mojito de la casa", 8, "cocteles", 2), linea("batido", "Batido con nata", 5.5, "dulce", 1)]),
+      p(6, 7, 1.4, "recibido", [deRuleta(m1, "fusion", ["Tabaco fusión", "Kaloud", "Agua", "2 boquillas"]), de("coctel-1", 2)]),
+      p(5, 11, 4.2, "recibido", [de("cola", 3), de("gofre", 1, ["Lotus"])], "Una sin hielo"),
+      p(4, 3, 9.6, "preparando", [de("negro", 1, ["Doble Manzana", "Provost", "Hielo extra", "1 boquilla"]), de("copa-1", 2)]),
+      p(3, 14, 12.8, "camino", [deRuleta(m2, "rubio", ["Tabaco rubio", "Kaloud", "Hielo extra", "3 boquillas"])]),
+      p(2, 5, 38, "entregado", [de("botella-1"), de("rubio", 2, ["Love 66", "Kaloud", "Agua", "2 boquillas"])], "", 10),
+      p(1, 3, 52, "entregado", [de("coctel-3", 2), de("batido")]),
     ],
     avisos: [{ id: uid(), mesa: 5, tipo: "carbon", creado: hace(2.1), atendido: null }],
     reservas: [],

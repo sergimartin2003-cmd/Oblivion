@@ -10,8 +10,10 @@ export interface Producto {
   id: string;
   cat: CategoriaId;
   nombre: string;
-  desc: string;
-  precio: number;
+  /** null = por especificar. Sin poner = no hace falta explicar nada */
+  desc?: string | null;
+  /** null = por especificar */
+  precio: number | null;
   foto?: string;
   /** Segundo plano de la misma foto */
   detalle?: string;
@@ -20,8 +22,6 @@ export interface Producto {
   /** Qué hay que elegir antes de añadirlo al pedido */
   elegir?: "cachimba" | "cachimba-gofre" | "cazoleta" | "gofre";
   agotado?: boolean;
-  /** true = nombre y precio publicados por el local. Sin marcar = ejemplo por confirmar */
-  real?: boolean;
 }
 
 export interface Mezcla {
@@ -35,7 +35,8 @@ export interface Linea {
   id: string;
   productoId: string;
   nombre: string;
-  precio: number;
+  /** null = el bar aún no ha dado el precio */
+  precio: number | null;
   cantidad: number;
   cat: CategoriaId;
   opciones: string[];

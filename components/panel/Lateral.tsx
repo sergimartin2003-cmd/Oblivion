@@ -1,7 +1,9 @@
 "use client";
 import { useState } from "react";
 import { useBar } from "@/context/BarProvider";
-import { euros, reloj, totalPedido } from "@/lib/formato";
+import { Total } from "@/components/ui/Total";
+import { reloj } from "@/lib/formato";
+import { PENDIENTE } from "@/lib/pendiente";
 import { hora, LOCAL } from "@/lib/local";
 import { nocheDe } from "@/lib/reservas";
 import { nombreSofa } from "@/lib/sofas";
@@ -22,12 +24,12 @@ function Mesas() {
   const { estado, ocupadas, hacer } = useBar();
   const [sel, setSel] = useState<number | null>(null);
   const suyos = sel ? estado.pedidos.filter((p) => p.mesa === sel && !p.cerrado) : [];
-  const total = suyos.reduce((s, p) => s + totalPedido(p) + p.propina, 0);
   const ocupada = sel !== null && ocupadas.has(sel);
   const accion = "min-h-11 w-full rounded-xl text-sm font-bold transition-colors";
   return (
     <section className={caja}>
       <h2 className="text-sm font-bold">Mesas</h2>
+      {!LOCAL.mesasConfirmadas && <p className="mt-1 text-xs text-niebla">Cuántas hay: <span className="font-semibold text-oro-claro">{PENDIENTE}</span></p>}
       <div className="mt-3 grid grid-cols-4 gap-2">
         {Array.from({ length: LOCAL.mesas }, (_, i) => i + 1).map((m) => {
           const avisa = estado.avisos.some((a) => a.mesa === m && !a.atendido);
@@ -51,7 +53,7 @@ function Mesas() {
         <div className="mt-4 border-t border-linea pt-4">
           <p className="flex items-baseline justify-between">
             <span className="text-xl font-extrabold">Mesa {sel}</span>
-            <span className="font-semibold tabular-nums">{suyos.length ? euros(total) : ocupada ? "Sin pedidos" : "Libre"}</span>
+            <span className="font-semibold tabular-nums">{suyos.length ? <Total lineas={suyos.flatMap((p) => p.lineas)} extra={suyos.reduce((s, p) => s + p.propina, 0)} /> : ocupada ? "Sin pedidos" : "Libre"}</span>
           </p>
           <div className="mt-3">
             {suyos.length ? (

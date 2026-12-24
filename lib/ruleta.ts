@@ -1,3 +1,4 @@
+import { PENDIENTE } from "./pendiente";
 import type { Mezcla } from "./tipos";
 
 export type Vibe = "dulce" | "frutal" | "fresco" | "intenso";
@@ -13,7 +14,7 @@ export const VIBES: { id: Vibe | "caos"; nombre: string; detalle: string }[] = [
 export interface Ingrediente {
   nombre: string;
   vibes: Vibe[];
-  /** Dulzor, frescor, intensidad, de 0 a 10 */
+  /** Dulzor, frescor, intensidad, de 0 a 10. Son estimaciones para sortear: no se enseñan */
   d: number;
   f: number;
   i: number;
@@ -21,6 +22,10 @@ export interface Ingrediente {
 
 const x = (nombre: string, vibes: Vibe[], d: number, f: number, i: number): Ingrediente => ({ nombre, vibes, d, f, i });
 
+/** Hueco por rellenar: pasa por los carretes, pero nunca sale premiado */
+const HUECO = x(PENDIENTE, [], 0, 0, 0);
+
+/** Los ocho primeros los publica el bar. El resto de sabores viene del encargo */
 export const BASES: Ingrediente[] = [
   x("Love 66", ["frutal", "fresco"], 7, 6, 4),
   x("Lady Killer", ["frutal", "fresco"], 7, 5, 4),
@@ -33,7 +38,7 @@ export const BASES: Ingrediente[] = [
   x("Uva Negra", ["frutal", "intenso"], 7, 3, 7),
   x("Tarta de Limón", ["dulce", "intenso"], 9, 2, 5),
   x("Frutos Rojos", ["frutal", "dulce"], 7, 3, 5),
-  x("Sandía", ["frutal", "fresco"], 7, 6, 3),
+  HUECO,
 ];
 
 export const TOQUES: Ingrediente[] = [
@@ -41,25 +46,15 @@ export const TOQUES: Ingrediente[] = [
   x("Mango", ["frutal", "dulce"], 8, 2, 4),
   x("Pera", ["frutal", "fresco"], 6, 5, 3),
   x("Galleta Lotus", ["dulce"], 10, 0, 4),
-  x("Pistacho", ["dulce"], 8, 0, 5),
-  x("Vainilla", ["dulce"], 9, 1, 2),
-  x("Coco", ["dulce", "frutal"], 8, 2, 3),
-  x("Lima", ["intenso", "fresco"], 2, 6, 8),
-  x("Pomelo", ["intenso", "fresco"], 3, 5, 8),
-  x("Fresa", ["frutal", "dulce"], 8, 3, 3),
-  x("Jengibre", ["intenso"], 2, 3, 10),
-  x("Arándano", ["frutal", "fresco"], 7, 5, 4),
+  HUECO,
 ];
 
 export const FINALES: Ingrediente[] = [
   x("Extra Hielo", ["fresco"], 2, 10, 5),
   x("Menta Fuerte", ["fresco", "intenso"], 1, 10, 8),
   x("Hierbabuena", ["fresco", "frutal"], 3, 7, 4),
-  x("Brisa Suave", ["frutal", "dulce"], 4, 5, 2),
   x("Sin Frío", ["dulce", "frutal", "intenso"], 6, 0, 4),
-  x("Golpe Cítrico", ["intenso", "frutal"], 3, 4, 9),
-  x("Final Cremoso", ["dulce"], 9, 0, 2),
-  x("Eucalipto", ["fresco", "intenso"], 1, 9, 8),
+  HUECO,
 ];
 
 export const CARRETES = [
@@ -68,18 +63,19 @@ export const CARRETES = [
   { id: "final", titulo: "Final", lista: FINALES },
 ] as const;
 
+/** Precios e intensidad de la carta del local */
 export const TABACOS = [
-  { id: "Rubio", precio: 12, fuerza: 0 },
-  { id: "Fusión", precio: 14, fuerza: 14 },
-  { id: "Negro", precio: 16, fuerza: 28 },
+  { id: "Rubio", precio: 12, fuerza: 0, intensidad: "Baja" },
+  { id: "Fusión", precio: 14, fuerza: 14, intensidad: "Media" },
+  { id: "Negro", precio: 16, fuerza: 28, intensidad: "Alta" },
 ] as const;
 export type Tabaco = (typeof TABACOS)[number]["id"];
 
 /** Ingredientes que encajan con lo que ha elegido el cliente. Sin elección = todos */
 export function filtrar(lista: readonly Ingrediente[], vibes: ReadonlySet<Vibe>): Ingrediente[] {
-  if (!vibes.size) return [...lista];
-  const r = lista.filter((g) => g.vibes.some((v) => vibes.has(v)));
-  return r.length ? r : [...lista];
+  const reales = lista.filter((g) => g !== HUECO);
+  const r = reales.filter((g) => g.vibes.some((v) => vibes.has(v)));
+  return vibes.size && r.length ? r : reales;
 }
 
 export const alAzar = <T,>(l: readonly T[]): T => l[Math.floor(Math.random() * l.length)];
@@ -102,7 +98,7 @@ const NOMBRES: Record<Vibe, string[]> = {
   dulce: ["Postre y Olvido", "Perdona, ¿Qué Decías?", "La Segunda Cena", "Dieta Olvidada", "Beso de Portal"],
   frutal: ["Borrón y Humo Nuevo", "Vacaciones sin Billete", "Isla Sin Cobertura", "Modo Avión", "Verano en Diciembre"],
   fresco: ["Amnesia Polar", "Mente en Blanco", "Visto y No Contestado", "Reinicio de Fábrica", "Frío en Pau Claris"],
-  intenso: ["Lady Amnesia", "El Lunes No Existe", "Lo Que Pasó en la Sala Tres", "La Penúltima", "Nadie Vio Nada"],
+  intenso: ["Lady Amnesia", "El Lunes No Existe", "Lo Que Pasó Anoche", "La Penúltima", "Nadie Vio Nada"],
 };
 
 const huella = (s: string) => {

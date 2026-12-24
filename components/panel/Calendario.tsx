@@ -4,7 +4,8 @@ import { ChevronLeft, ChevronRight, Download, Plus, Search } from "lucide-react"
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useBar } from "@/context/BarProvider";
 import { useAhora } from "@/lib/ganchos";
-import { aLas, hora, horarioDe } from "@/lib/local";
+import { aLas, hora, horarioDe, LOCAL } from "@/lib/local";
+import { PENDIENTE } from "@/lib/pendiente";
 import { aFecha, choque, entradas, ESTADOS, fechaISO, lunesDe, minutosDe, nocheDe, ocupa, ocupacion, sumarDias, textoFecha } from "@/lib/reservas";
 import { nombreSofa, sala as verSala, SALAS, SOFAS, sofa as verSofa, type SalaId } from "@/lib/sofas";
 import type { EstadoReserva, Reserva } from "@/lib/tipos";
@@ -128,10 +129,10 @@ export function Calendario() {
     { t: "Personas", v: String(cuentan.reduce((s, r) => s + r.personas, 0)) },
     { t: "Por confirmar", v: String(cuentan.filter((r) => r.estado === "pendiente").length) },
     actual === "noche"
-      ? { t: "Sofás con reserva", v: `${new Set(cuentan.map((r) => r.sofa)).size} de ${sala ? SOFAS.filter((s) => s.sala === sala).length : SOFAS.length}` }
+      ? { t: "Sofás con reserva", v: String(new Set(cuentan.map((r) => r.sofa)).size) }
       : actual === "lista"
         ? { t: "No vinieron", v: String(enRango.filter((r) => r.estado === "ausente").length) }
-        : { t: "Ocupación media", v: `${dias.length ? Math.round(dias.reduce((s, x) => s + ocupacion(estado.reservas, x), 0) / dias.length) : 0} %` },
+        : { t: "Ocupación media", v: !LOCAL.mesasConfirmadas ? PENDIENTE : `${dias.length ? Math.round(dias.reduce((s, x) => s + ocupacion(estado.reservas, x), 0) / dias.length) : 0} %` },
   ];
 
   return (
@@ -186,7 +187,7 @@ export function Calendario() {
           <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Nombre, teléfono o sofá" className="h-11 w-full rounded-full border border-linea bg-transparent pl-10 pr-4 text-sm placeholder:text-niebla focus:border-oro focus:outline-none" />
         </label>
         <div className="sin-barra flex max-w-full overflow-x-auto" role="group" aria-label="Sala">
-          {[{ id: null, nombre: "Todas las salas" }, ...SALAS].map((s) => <button key={s.nombre} type="button" aria-pressed={sala === s.id} onClick={() => setSala(s.id)} className={`${pastilla} aria-pressed:bg-white/10 aria-pressed:text-hueso`}>{s.nombre}</button>)}
+          {[{ id: null, nombre: "Todas las zonas" }, ...SALAS].map((s) => <button key={s.nombre} type="button" aria-pressed={sala === s.id} onClick={() => setSala(s.id)} className={`${pastilla} aria-pressed:bg-white/10 aria-pressed:text-hueso`}>{s.nombre}</button>)}
         </div>
         {actual === "lista" && !q && (
           <label className="flex min-h-11 items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={todas} onChange={(e) => setTodas(e.target.checked)} className="size-5 accent-oro" />Ver pasadas y canceladas</label>
@@ -198,7 +199,7 @@ export function Calendario() {
         {datos.map((x) => (
           <div key={x.t} className="sm:border-l sm:border-linea sm:pl-5 sm:first:border-l-0 sm:first:pl-0">
             <dt className="text-sm text-niebla">{x.t}</dt>
-            <dd className="titular mt-1 text-3xl tabular-nums">{x.v}</dd>
+            <dd className={x.v === PENDIENTE ? "mt-2 text-sm font-semibold text-oro-claro" : "titular mt-1 text-3xl tabular-nums"}>{x.v}</dd>
           </div>
         ))}
       </dl>

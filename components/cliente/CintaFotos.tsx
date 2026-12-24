@@ -6,7 +6,7 @@ const TIRAS: [foto: string, alt: string, ancho: string][][] = [
     ["barra", "Tres cócteles en la barra", "w-[52vw] md:w-[20vw]"],
     ["grabado", "Base de cachimba con grabados", "w-[78vw] md:w-[31vw]"],
     ["gofre-caramelo", "Gofre con caramelo y nata", "w-[52vw] md:w-[20vw]"],
-    ["tarta", "Tarta de queso con chocolate caliente", "w-[70vw] md:w-[28vw]"],
+    ["tarta", "Tarta con chocolate por encima", "w-[70vw] md:w-[28vw]"],
     ["cazoletas", "Tres cazoletas de barro", "w-[52vw] md:w-[20vw]"],
     ["relieve", "Pared de relieve con luz turquesa", "w-[84vw] md:w-[36vw]"],
     ["mojito", "Mojito recién removido", "w-[52vw] md:w-[20vw]"],

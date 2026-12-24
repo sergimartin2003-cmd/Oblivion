@@ -6,6 +6,7 @@ import { Contador, Opciones } from "@/components/ui/Opciones";
 import { useCliente } from "@/context/ClienteProvider";
 import { COBERTURAS, GESTORES, LIQUIDOS, SABORES } from "@/lib/carta";
 import { euros } from "@/lib/formato";
+import { PENDIENTE } from "@/lib/pendiente";
 import type { Producto } from "@/lib/tipos";
 
 /** Sabor, gestor de calor, líquido de la base y boquillas antes de añadir la cachimba */
@@ -31,7 +32,8 @@ function Formulario({ producto, abierta, cerrar }: { producto: Producto | null; 
   const cachimba = tipo === "cachimba" || tipo === "cachimba-gofre";
   const pideSabor = cachimba || tipo === "cazoleta";
   const pideCobertura = tipo === "gofre" || tipo === "cachimba-gofre";
-  const precio = producto.precio + (cachimba ? (LIQUIDOS.find((l) => l.id === liquido)?.extra ?? 0) : 0);
+  const extra = cachimba ? LIQUIDOS.find((l) => l.id === liquido)!.extra : 0;
+  const precio = producto.precio === null ? null : producto.precio + (extra ?? 0);
   const falta = pideSabor && !sabor ? "Elige un sabor" : pideCobertura && !cobertura ? "Elige la cobertura" : null;
 
   const listo = () => {
@@ -58,16 +60,16 @@ function Formulario({ producto, abierta, cerrar }: { producto: Producto | null; 
       pie={
         <Boton onClick={listo} disabled={!!falta} iman={false} className="w-full">
           {falta ?? "Añadir al pedido"}
-          {!falta && <span className="tabular-nums opacity-75">{euros(precio)}</span>}
+          {!falta && <span className="tabular-nums opacity-75">{euros(precio)}{extra === null && precio !== null && " + suplemento"}</span>}
         </Boton>
       }
     >
-      <p className="text-sm text-niebla">{producto.desc}</p>
+      {producto.desc && <p className="text-sm text-niebla">{producto.desc}</p>}
       {pideSabor && <Opciones titulo="Sabor" lista={SABORES.map((id) => ({ id }))} valor={sabor} cambiar={setSabor} />}
       {cachimba && (
         <>
-          <Opciones titulo="Gestor de calor" columnas lista={GESTORES.map((g) => ({ id: g.id, detalle: g.desc }))} valor={gestor} cambiar={setGestor} />
-          <Opciones titulo="Base" columnas lista={LIQUIDOS.map((l) => ({ id: l.id, detalle: l.extra ? `+${euros(l.extra)}` : "Incluido" }))} valor={liquido} cambiar={setLiquido} />
+          <Opciones titulo="Gestor de calor" columnas lista={GESTORES.map((g) => ({ id: g.id, detalle: g.desc, pendiente: g.pendiente }))} valor={gestor} cambiar={setGestor} />
+          <Opciones titulo="Base" columnas lista={LIQUIDOS.map((l) => ({ id: l.id, detalle: l.extra === null ? `Suplemento: ${PENDIENTE}` : l.extra ? `+${euros(l.extra)}` : undefined }))} valor={liquido} cambiar={setLiquido} />
         </>
       )}
       {pideCobertura && <Opciones titulo="Cobertura del gofre" lista={COBERTURAS.map((id) => ({ id }))} valor={cobertura} cambiar={setCobertura} />}

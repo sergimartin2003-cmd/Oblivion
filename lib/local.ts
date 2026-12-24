@@ -11,11 +11,12 @@ export const LOCAL = {
   mapa: "https://www.google.com/maps/search/?api=1&query=Oblivion+Lounge+Sant+Boi&query_place_id=ChIJC_pzglOdpBIRwueYkUru34w",
   /** Pega aquí la playlist del bar y aparecerá el enlace en el reproductor */
   playlist: "",
-  /** Número de mesas del local: por confirmar */
+  /** Número de mesas. Con mesasConfirmadas en false es un relleno: la web funciona, pero no presume de cuántas hay */
   mesas: 16,
+  mesasConfirmadas: false,
 };
 
-/** Lo que dura una reserva si nadie la cambia, en minutos */
+/** Lo que dura una reserva si nadie la cambia, en minutos. Relleno por confirmar: al cliente no se le dice */
 export const DURACION_RESERVA = 150;
 
 /** Minutos desde las 00:00. El cierre pasa de 1440 porque es de madrugada. Índice 0 = domingo */

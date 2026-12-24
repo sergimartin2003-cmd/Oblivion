@@ -1,6 +1,7 @@
 "use client";
 import { animate, motion } from "framer-motion";
 import { useEffect, useRef } from "react";
+import { PENDIENTE } from "@/lib/pendiente";
 import { nombreSofa, PLANO, sala as verSala, SALAS, SOFAS, type SalaId, type Sofa } from "@/lib/sofas";
 
 export type EstadoSofa = "libre" | "ocupado" | "pequeno";
@@ -11,15 +12,13 @@ interface Props {
   elegir: (n: number) => void;
   /** Sala a la que se acerca el plano. null = todo el local */
   zoom?: SalaId | null;
-  /** Texto pequeño bajo el número */
-  detalle?: (s: Sofa) => string;
   className?: string;
 }
 
 const ESTADO: Record<EstadoSofa, string> = { libre: "libre", ocupado: "ocupado", pequeno: "se queda pequeño" };
 
 /** Plano del local. Cada sofá es un botón: se puede tocar o recorrer con el teclado */
-export function PlanoSofas({ estadoDe, elegido, elegir, zoom = null, detalle, className = "" }: Props) {
+export function PlanoSofas({ estadoDe, elegido, elegir, zoom = null, className = "" }: Props) {
   const svg = useRef<SVGSVGElement>(null);
   const vista = useRef([0, 0, PLANO.ancho, PLANO.alto]);
 
@@ -50,22 +49,23 @@ export function PlanoSofas({ estadoDe, elegido, elegir, zoom = null, detalle, cl
       {SALAS.map((s) => (
         <g key={s.id}>
           <rect x={s.caja[0]} y={s.caja[1]} width={s.caja[2]} height={s.caja[3]} rx="22" fill="rgb(255 255 255 / 0.018)" stroke="var(--color-linea)" strokeDasharray={s.id === "terraza" ? "7 7" : undefined} />
-          <text x={s.caja[0] + 24} y={s.caja[1] + 33} fill="var(--color-niebla)" fontWeight="600" className={zoom ? "text-[19px]" : "text-[27px] sm:text-[19px]"}>{s.nombre}</text>
+          <text x={s.caja[0] + 24} y={s.caja[1] + 33} fill="var(--color-niebla)" fontWeight="600" className={zoom ? "text-[19px]" : "text-[27px] sm:text-[19px]"}>{s.nombre}<tspan className={zoom ? "" : "max-sm:hidden"} dx="10" fill="var(--color-oro)">{s.detalle}</tspan></text>
         </g>
       ))}
       <g aria-hidden>
         <rect x="150" y="178" width="322" height="28" rx="14" fill="var(--color-ceniza)" stroke="var(--color-linea)" />
-        <text x="311" y="198" textAnchor="middle" fill="var(--color-niebla)" fontSize="15">Barra</text>
+        <text x="311" y="198" textAnchor="middle" fill="var(--color-niebla)" fontSize="15">{`Barra: ${PENDIENTE}`}</text>
       </g>
       {SOFAS.map((s, i) => (
-        <Mueble key={s.n} s={s} i={i} estado={estadoDe(s)} elegido={elegido === s.n} elegir={elegir} detalle={detalle?.(s) ?? `${s.plazas} plazas`} lejos={!zoom} />
+        <Mueble key={s.n} s={s} i={i} estado={estadoDe(s)} elegido={elegido === s.n} elegir={elegir} lejos={!zoom} />
       ))}
     </svg>
   );
 }
 
-function Mueble({ s, i, estado, elegido, elegir, detalle, lejos }: { lejos: boolean; s: Sofa; i: number; estado: EstadoSofa; elegido: boolean; elegir: (n: number) => void; detalle: string }) {
+function Mueble({ s, i, estado, elegido, elegir, lejos }: { lejos: boolean; s: Sofa; i: number; estado: EstadoSofa; elegido: boolean; elegir: (n: number) => void }) {
   const libre = estado === "libre";
+  const taburetes = s.plazas ?? 5;
   const tela = elegido ? "var(--color-oro)" : libre ? "color-mix(in srgb, var(--color-oro) 20%, var(--color-carbon))" : "url(#rayas)";
   const borde = elegido ? "var(--color-oro-claro)" : libre ? "var(--color-oro)" : "var(--color-linea)";
   const tinta = elegido ? "var(--color-obsidiana)" : libre ? "var(--color-hueso)" : "var(--color-niebla)";
@@ -81,7 +81,7 @@ function Mueble({ s, i, estado, elegido, elegir, detalle, lejos }: { lejos: bool
       tabIndex={libre ? 0 : -1}
       aria-disabled={!libre}
       aria-pressed={elegido}
-      aria-label={`${nombreSofa(s.n)}, ${s.plazas} plazas, ${ESTADO[estado]}`}
+      aria-label={`${nombreSofa(s.n)}${s.plazas ? `, ${s.plazas} plazas` : ""}, ${ESTADO[estado]}`}
       className={`outline-none ${libre ? "group cursor-pointer" : "cursor-not-allowed"}`}
       initial={{ opacity: 0, scale: 0.7 }}
       whileInView={{ opacity: estado === "pequeno" ? 0.4 : 1, scale: 1 }}
@@ -101,8 +101,8 @@ function Mueble({ s, i, estado, elegido, elegir, detalle, lejos }: { lejos: bool
       <rect x={s.x - 5} y={s.y - 5} width={s.ancho + 10} height={s.alto + 10} rx="22" fill="transparent" className="stroke-transparent group-focus-visible:stroke-oro-claro" strokeWidth="3" />
       {s.respaldo === "redonda" ? (
         <>
-          {Array.from({ length: s.plazas }, (_, k) => {
-            const a = (k / s.plazas) * Math.PI * 2 - Math.PI / 2;
+          {Array.from({ length: taburetes }, (_, k) => {
+            const a = (k / taburetes) * Math.PI * 2 - Math.PI / 2;
             return <circle key={k} cx={cx + Math.cos(a) * 47} cy={cy + Math.sin(a) * 47} r="13" fill={tela} stroke={borde} strokeWidth="1.5" className="transition-[fill] duration-300" />;
           })}
           <circle cx={cx} cy={cy} r="33" fill="var(--color-obsidiana)" stroke={borde} strokeWidth="1.5" />
@@ -114,8 +114,10 @@ function Mueble({ s, i, estado, elegido, elegir, detalle, lejos }: { lejos: bool
         </g>
       )}
       {libre && !elegido && <circle cx={s.x + s.ancho - 12} cy={abajo ? s.y + s.alto - 12 : s.y + 12} r="4.5" fill="var(--color-led)" className={s.respaldo === "redonda" ? "hidden" : "latido"} />}
-      <text x={cx} y={cy + (s.respaldo === "redonda" ? 2 : abajo ? -8 : 20)} textAnchor="middle" fill={elegido ? "var(--color-oro-claro)" : tinta} fontWeight="800" className={lejos ? "text-[38px] sm:text-[26px]" : "text-[26px]"}>{s.n}</text>
-      <text x={cx} y={cy + (s.respaldo === "redonda" ? 19 : abajo ? 9 : 37)} textAnchor="middle" fill="var(--color-niebla)" fontSize={s.respaldo === "redonda" ? 12 : 13.5} className={lejos ? "max-sm:hidden" : ""}>{s.respaldo === "redonda" ? detalle.replace(" plazas", " pl.") : detalle}</text>
+      <text x={cx} y={cy + (s.plazas === null ? (s.respaldo === "redonda" ? 9 : abajo ? -8 : 26) : s.respaldo === "redonda" ? 2 : abajo ? -8 : 20)} textAnchor="middle" fill={elegido ? "var(--color-oro-claro)" : tinta} fontWeight="800" className={lejos ? "text-[38px] sm:text-[26px]" : "text-[26px]"}>{s.n}</text>
+      {s.plazas !== null && (
+        <text x={cx} y={cy + (s.respaldo === "redonda" ? 19 : abajo ? 9 : 37)} textAnchor="middle" fill="var(--color-niebla)" fontSize={s.respaldo === "redonda" ? 12 : 13.5} className={lejos ? "max-sm:hidden" : ""}>{s.plazas} {s.respaldo === "redonda" ? "pl." : "plazas"}</text>
+      )}
     </motion.g>
   );
 }

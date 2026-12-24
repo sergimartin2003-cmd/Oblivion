@@ -3,7 +3,8 @@ import { motion } from "framer-motion";
 import { Dices, Undo2 } from "lucide-react";
 import { forwardRef } from "react";
 import { useBar } from "@/context/BarProvider";
-import { euros, horaDe, reloj, totalPedido } from "@/lib/formato";
+import { Total } from "@/components/ui/Total";
+import { horaDe, reloj } from "@/lib/formato";
 import type { EstadoPedido, Pedido } from "@/lib/tipos";
 
 const SIGUIENTE: Partial<Record<EstadoPedido, { a: EstadoPedido; texto: string }>> = {
@@ -85,7 +86,7 @@ export const Comanda = forwardRef<HTMLLIElement, { p: Pedido; ahora: number | nu
             {sig.texto}
           </button>
         )}
-        {servido && <span className="flex-1 text-sm tabular-nums text-niebla">{euros(totalPedido(p))}</span>}
+        {servido && <span className="flex flex-1 text-sm text-niebla [&>span]:text-left"><Total lineas={p.lineas} /></span>}
         {ant && (
           <button type="button" onClick={() => hacer.moverPedido(p.id, ant)} aria-label={`Devolver el pedido ${p.numero} al paso anterior`} className="grid size-12 place-items-center rounded-xl border border-linea text-niebla transition-colors hover:border-hueso/40 hover:text-hueso">
             <Undo2 size={17} />

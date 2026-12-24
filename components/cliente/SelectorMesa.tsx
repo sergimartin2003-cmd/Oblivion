@@ -4,6 +4,7 @@ import { Boton } from "@/components/ui/Boton";
 import { Hoja } from "@/components/ui/Hoja";
 import { useCliente } from "@/context/ClienteProvider";
 import { LOCAL } from "@/lib/local";
+import { PENDIENTE } from "@/lib/pendiente";
 
 export function SelectorMesa() {
   const { selector, cerrarSelector, confirmarMesa, mesa } = useCliente();
@@ -41,6 +42,7 @@ export function SelectorMesa() {
           </button>
         ))}
       </div>
+      {!LOCAL.mesasConfirmadas && <p className="mt-3 text-sm text-niebla">Cuántas mesas hay: <span className="font-semibold text-oro-claro">{PENDIENTE}</span></p>}
       <label className="mt-6 flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-hueso/85">
         <input type="checkbox" checked={mayor} onChange={(e) => setMayor(e.target.checked)} className="mt-0.5 size-5 shrink-0 accent-oro" />
         Todos en la mesa somos mayores de 18 años. Nos pueden pedir el DNI.

@@ -2,11 +2,12 @@ import Link from "next/link";
 import { FotoViva } from "@/components/ui/FotoViva";
 import { TituloHumo } from "@/components/ui/TituloHumo";
 import { HORARIO_TEXTO, LOCAL } from "@/lib/local";
+import { PENDIENTE } from "@/lib/pendiente";
 
 export function Local() {
   return (
     <section id="local" className="relative mx-auto max-w-[88rem] scroll-mt-20 px-5 pb-10 pt-16 sm:px-10 md:pt-24">
-      <TituloHumo texto="Tres salas para perder *la hora.*" className="max-w-[14ch] text-[clamp(2.9rem,12vw,6rem)]" />
+      <TituloHumo texto={`${PENDIENTE} para perder *la hora.*`} className="max-w-[16ch] text-[clamp(2.9rem,12vw,6rem)]" />
       <div className="mt-10 grid gap-10 md:grid-cols-[1fr_1.1fr] md:gap-16">
         <dl className="grid content-start gap-8 text-[15px] sm:grid-cols-2 md:grid-cols-1">
           <div>

@@ -5,10 +5,11 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useBar } from "@/context/BarProvider";
 import { CARTA } from "@/lib/carta";
-import { AVISO, euros, reloj, totalPedido } from "@/lib/formato";
+import { AVISO, euros, faltaPrecio, reloj, totalPedido } from "@/lib/formato";
 import { useAhora } from "@/lib/ganchos";
 import { LOCAL } from "@/lib/local";
-import { alAzar, BASES, crearMezcla, FINALES, TOQUES } from "@/lib/ruleta";
+import { PENDIENTE } from "@/lib/pendiente";
+import { alAzar, crearMezcla, sortear } from "@/lib/ruleta";
 import { activarAudio, timbrePedido, timbreUrgente, vibrar } from "@/lib/sonido";
 import type { Aviso, Pedido, TipoAviso } from "@/lib/tipos";
 import { uid } from "@/lib/formato";
@@ -72,7 +73,7 @@ export function Panel() {
 
   const simular = () => {
     const mesa = 1 + Math.floor(Math.random() * LOCAL.mesas);
-    const mezcla = crearMezcla(alAzar(BASES), alAzar(TOQUES), alAzar(FINALES));
+    const mezcla = crearMezcla(...(sortear(new Set()) as Parameters<typeof crearMezcla>));
     const extra = alAzar(CARTA.filter((p) => p.cat === "cocteles" || p.cat === "copas"));
     hacer.girar(mesa, mezcla);
     hacer.enviarPedido(
@@ -94,7 +95,7 @@ export function Panel() {
           <Link href="/" className="titular text-2xl">Oblivion</Link>
           <span className="text-sm tabular-nums text-niebla">
             {ahora ? new Date(ahora).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) : "--:--"}
-            {listo && `, ${libres} ${libres === 1 ? "mesa libre" : "mesas libres"}`}
+            {listo && LOCAL.mesasConfirmadas && `, ${libres} ${libres === 1 ? "mesa libre" : "mesas libres"}`}
           </span>
           <div className="order-last flex w-full rounded-full border border-linea p-0.5 md:order-none md:w-auto" role="group" aria-label="Qué ver">
             {([["comandas", "Comandas"], ["reservas", "Reservas"]] as const).map(([v, t]) => (
@@ -219,7 +220,7 @@ function Indicadores() {
   const top = [...porMesa].sort((a, b) => b[1] - a[1])[0];
 
   const datos = [
-    { t: "Facturación estimada", v: euros(caja), d: propinas ? `y ${euros(propinas)} de propina` : `${pedidos.length} pedidos` },
+    { t: "Facturación estimada", v: euros(caja), d: pedidos.some((p) => faltaPrecio(p.lineas)) ? `+ lo que no tiene precio: ${PENDIENTE}` : propinas ? `y ${euros(propinas)} de propina` : `${pedidos.length} pedidos` },
     { t: "Cachimbas servidas", v: String(cachimbas), d: `${estado.tiradas.length} tiradas de ruleta` },
     { t: "Mesa más activa", v: top ? `Mesa ${top[0]}` : "Ninguna", d: top ? euros(top[1]) : "Sin pedidos aún" },
   ];

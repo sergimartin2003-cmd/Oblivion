@@ -5,6 +5,8 @@ import { useId } from "react";
 interface Opcion {
   id: string;
   detalle?: string;
+  /** Se ve, pero no se puede elegir */
+  pendiente?: boolean;
 }
 
 /** Grupo de opciones excluyentes con pinta de fichas. Por debajo son radios de verdad */
@@ -23,9 +25,9 @@ export function Opciones({ titulo, lista, valor, cambiar, columnas = false }: {
         {lista.map((o) => (
           <label
             key={o.id}
-            className="flex min-h-11 flex-col justify-center rounded-2xl border border-linea px-3 py-2 text-sm sm:px-4 text-niebla transition-colors hover:border-oro/60 has-checked:border-oro has-checked:bg-oro/12 has-checked:text-hueso has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-oro-claro"
+            className="flex min-h-11 flex-col justify-center rounded-2xl border border-linea px-3 py-2 text-sm sm:px-4 text-niebla transition-colors hover:border-oro/60 has-disabled:cursor-default has-disabled:border-dashed has-disabled:text-oro-claro has-disabled:hover:border-linea has-checked:border-oro has-checked:bg-oro/12 has-checked:text-hueso has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-oro-claro"
           >
-            <input type="radio" className="sr-only" name={nombre} checked={valor === o.id} onChange={() => cambiar(o.id)} />
+            <input type="radio" className="sr-only" name={nombre} disabled={o.pendiente} checked={valor === o.id} onChange={() => cambiar(o.id)} />
             <span className="font-semibold">{o.id}</span>
             {o.detalle && <span className="mt-0.5 text-xs leading-snug text-niebla">{o.detalle}</span>}
           </label>

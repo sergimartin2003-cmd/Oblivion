@@ -4,6 +4,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
 import { LOCAL } from "@/lib/local";
+import { PENDIENTE } from "@/lib/pendiente";
 
 /** Un QR por mesa que abre la carta con la mesa ya puesta. Se imprime tal cual */
 export function CodigosQR() {
@@ -31,6 +32,7 @@ export function CodigosQR() {
           <Printer size={17} aria-hidden /> Imprimir
         </button>
       </div>
+      {!LOCAL.mesasConfirmadas && <p className="no-imprimir -mt-4 mb-6 text-sm text-niebla">Cuántas mesas hay: <span className="font-semibold text-oro-claro">{PENDIENTE}</span></p>}
       <ul className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 print:grid-cols-3 print:gap-6">
         {codigos.map((svg, i) => (
           <li key={i} className="break-inside-avoid rounded-3xl bg-hueso p-5 text-center text-obsidiana print:border print:border-black/20">

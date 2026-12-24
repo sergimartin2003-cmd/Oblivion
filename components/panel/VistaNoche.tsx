@@ -3,7 +3,7 @@ import { Cake, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 import { hora, horarioDe } from "@/lib/local";
 import { choque, ESTADOS, minutosDe, nocheDe, ocupa } from "@/lib/reservas";
-import { nombreSofa, SALAS, SOFAS, type SalaId, type Sofa } from "@/lib/sofas";
+import { nombreSofa, textoPlazas, SALAS, SOFAS, type SalaId, type Sofa } from "@/lib/sofas";
 import { vibrar } from "@/lib/sonido";
 import type { Reserva } from "@/lib/tipos";
 
@@ -143,7 +143,7 @@ export function VistaNoche({ fecha, reservas, sala, ahora, abrir, crear, mover }
           {filas.map(({ s, y }) => (
             <p key={s.n} className="absolute inset-x-0 flex flex-col justify-center border-t border-linea px-3 leading-tight" style={{ top: y, height: FILA }}>
               <span className="text-sm font-bold">{nombreSofa(s.n)}</span>
-              <span className="text-xs text-niebla">{s.plazas} plazas</span>
+              <span className="text-[11px] leading-[1.15] text-niebla">{textoPlazas(s)}</span>
             </p>
           ))}
         </div>
