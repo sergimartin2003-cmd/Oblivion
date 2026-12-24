@@ -1,9 +1,10 @@
 "use client";
-import { animate, AnimatePresence, motion, useMotionValue, useReducedMotion, type AnimationPlaybackControls } from "framer-motion";
+import { animate, AnimatePresence, motion, useInView, useMotionValue, type AnimationPlaybackControls } from "framer-motion";
 import { Dices, RotateCcw } from "lucide-react";
-import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Boton } from "@/components/ui/Boton";
+import { FotoViva } from "@/components/ui/FotoViva";
+import { TituloHumo } from "@/components/ui/TituloHumo";
 import { useBar } from "@/context/BarProvider";
 import { useCliente } from "@/context/ClienteProvider";
 import { euros } from "@/lib/formato";
@@ -11,7 +12,9 @@ import { alAzar, CARRETES, crearMezcla, filtrar, perfil, sortear, TABACOS, VIBES
 import { acorde, clicCarrete, topeCarrete, vibrar } from "@/lib/sonido";
 import type { Mezcla } from "@/lib/tipos";
 import { CARAS, Carrete, PASO } from "./Carrete";
+import { Chispas } from "./Chispas";
 import { Humo } from "./Humo";
+import { useCalma } from "@/lib/ganchos";
 
 const INICIO = CARRETES.map((c) => Array.from({ length: CARAS }, (_, i) => c.lista[i % c.lista.length].nombre));
 const distancia = (a: number, b: number) => Math.min((a - b + CARAS) % CARAS, (b - a + CARAS) % CARAS);
@@ -38,7 +41,7 @@ interface Resultado {
 export function Ruleta() {
   const { hacer } = useBar();
   const { mesa, anadir, pedirMesa, abrirCarrito } = useCliente();
-  const calma = useReducedMotion();
+  const calma = useCalma();
 
   const [vibes, setVibes] = useState<ReadonlySet<Vibe>>(new Set());
   const [caras, setCaras] = useState(INICIO);
@@ -55,7 +58,21 @@ export function Ruleta() {
   const zona = useRef<HTMLDivElement>(null);
   const ocupada = girando.some(Boolean);
 
+  const aLaVista = useInView(zona);
+  const estrenada = useRef(false);
+
   useEffect(() => () => activos.current.forEach((c) => c.stop()), []);
+
+  // Hasta la primera tirada los carretes van pasando solos, para que se vea que giran
+  useEffect(() => {
+    if (!aLaVista || calma || estrenada.current) return;
+    const c = angulos.map((mv, i) => animate(mv, mv.get() - 360, { duration: 26 + i * 7, ease: "linear", repeat: Infinity }));
+    activos.current = c;
+    return () => {
+      if (!estrenada.current) c.forEach((x) => x.stop());
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [aLaVista, calma]);
 
   const alternar = (id: Vibe | "caos") => {
     if (id === "caos") return setVibes(new Set());
@@ -72,15 +89,19 @@ export function Ruleta() {
     let ingredientes = sortear(vibes);
     if (resultado && ingredientes.every((g, i) => g === resultado.ingredientes[i])) ingredientes = sortear(vibes);
 
-    const destinos = posicion.map((p) => (p + CARAS / 2) % CARAS);
-    setCaras((prev) => prev.map((c, r) => repartir(c, posicion[r], destinos[r], ingredientes[r].nombre, grupos[r], CARRETES[r].lista)));
+    estrenada.current = true;
+    activos.current.forEach((c) => c.stop());
+    // Cara que está delante ahora mismo, aunque el carrete venga girando solo
+    const delante = angulos.map((mv) => ((Math.round(-mv.get() / PASO) % CARAS) + CARAS) % CARAS);
+    const destinos = delante.map((p) => (p + CARAS / 2) % CARAS);
+    setCaras((prev) => prev.map((c, r) => repartir(c, delante[r], destinos[r], ingredientes[r].nombre, grupos[r], CARRETES[r].lista)));
     setResultado(null);
     setGirando([true, true, true]);
     vibrar(12);
 
     activos.current = angulos.map((mv, r) => {
       const desde = mv.get();
-      const hasta = desde - 360 * (calma ? 0 : 3 + r) - 180;
+      const hasta = Math.round(desde / PASO) * PASO - 360 * (calma ? 0 : 3 + r) - 180;
       let cara = Math.round(desde / PASO);
       return animate(mv, calma ? hasta : [desde, hasta - 7, hasta], {
         duration: calma ? 0.5 : 2.3 + r * 0.75,
@@ -146,15 +167,13 @@ export function Ruleta() {
   return (
     <section id="ruleta" className="relative scroll-mt-0 overflow-hidden pb-20 pt-24 md:pb-32 md:pt-36">
       <div className="absolute inset-x-0 top-0 h-[78vw] max-h-[34rem] opacity-60 [mask-image:linear-gradient(to_bottom,transparent,#000_25%,transparent_92%)] md:inset-y-0 md:right-auto md:h-auto md:max-h-none md:w-[44%] md:opacity-100 md:[mask-image:linear-gradient(to_right,#000_45%,transparent)]">
-        <Image src="/fotos/oro.webp" alt="" fill sizes="(min-width: 768px) 44vw, 100vw" className="object-cover object-[50%_30%]" />
+        <FotoViva fotos={["/fotos/oro.webp", "/fotos/tallado.webp", "/fotos/violeta.webp", "/fotos/cazoletas.webp"]} alt="" sizes="(min-width: 768px) 44vw, 100vw" cada={4600} className="!absolute inset-0" posicion="50% 30%" />
         <div className="absolute inset-0 bg-[linear-gradient(to_bottom,var(--color-obsidiana),transparent_18%,transparent_80%,var(--color-obsidiana))]" />
       </div>
 
       <div className="relative mx-auto max-w-[88rem] px-5 sm:px-10">
         <div className="md:ml-auto md:w-[58%] lg:w-[54%]">
-          <h2 className="titular text-[clamp(3rem,13vw,5.5rem)]">
-            Que decida <em className="text-oro-claro">el humo.</em>
-          </h2>
+          <TituloHumo texto="Que decida *el humo.*" className="text-[clamp(3rem,13vw,5.5rem)]" />
           <p className="mt-4 max-w-[46ch] leading-relaxed text-hueso/75">
             ¿No sabes qué cachimba pedir? Di qué te apetece, gira y en barra te montan justo lo que salga.
           </p>
@@ -180,7 +199,7 @@ export function Ruleta() {
             })}
           </div>
 
-          <div ref={zona} className="relative mt-4 rounded-[1.75rem] sm:mt-6 border border-oro/35 bg-carbon/85 p-3 shadow-[0_40px_90px_-30px_rgb(0_0_0/0.9)] backdrop-blur-md sm:p-5">
+          <div ref={zona} data-gira={ocupada} className="marco-vivo relative mt-4 rounded-[1.75rem] sm:mt-6 border border-oro/35 bg-carbon/93 p-3 shadow-[0_40px_90px_-30px_rgb(0_0_0/0.9)] sm:p-5">
             <div className="grid grid-cols-3 pb-2 text-center text-xs font-semibold text-niebla" aria-hidden>
               {CARRETES.map((c) => (
                 <span key={c.id}>{c.titulo}</span>
@@ -200,6 +219,8 @@ export function Ruleta() {
               {ocupada ? "Mezclando…" : resultado ? "Volver a girar" : "Mezclar destino"}
             </Boton>
             <Humo origen={origen} bocanada={bocanada} cantidad={0} className="rounded-[1.75rem]" />
+
+            {bocanada > 0 && <Chispas key={bocanada} modo="estallar" className="!overflow-visible" />}
 
             <div aria-live="polite">
               <AnimatePresence initial={false}>

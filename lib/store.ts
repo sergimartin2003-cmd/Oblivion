@@ -7,7 +7,7 @@ import { uid } from "./formato";
  * a los navegadores sin canal. Para unir el móvil del cliente con la tablet del bar hace
  * falta un servidor: basta con sustituir leer(), guardar() y escuchar() por esa conexión.
  */
-const CLAVE = "oblivion:bar:v1";
+const CLAVE = "oblivion:bar:v2";
 const DURACION_TURNO = 14 * 3600_000;
 
 export const VACIO: EstadoBar = {
@@ -69,7 +69,8 @@ function iniciar() {
   if (previo && Date.now() - previo.turno < DURACION_TURNO) {
     estado = previo;
   } else {
-    estado = { ...turnoDemo(), rev: (previo?.rev ?? 0) + 1 };
+    // Empieza un turno nuevo, pero las reservas no caducan con el turno
+    estado = { ...turnoDemo(), reservas: previo?.reservas ?? [], rev: (previo?.rev ?? 0) + 1 };
     guardar(estado);
   }
 }
@@ -96,7 +97,10 @@ export const almacen = {
   },
 };
 
-/* ---------- Turno de demostración ---------- */
+/** Turno sin pedidos ni avisos */
+export const turnoVacio = (): EstadoBar => ({ ...VACIO, turno: Date.now() });
+
+/* ---------- Pedidos de ejemplo ---------- */
 
 const linea = (
   productoId: string,
@@ -145,9 +149,7 @@ export function turnoDemo(): EstadoBar {
       p(1, 3, 52, "entregado", [linea("mojito", "Mojito de la casa", 8, "cocteles", 2), linea("batido", "Batido con nata", 5.5, "dulce", 1)]),
     ],
     avisos: [{ id: uid(), mesa: 5, tipo: "carbon", creado: hace(2.1), atendido: null }],
-    reservas: [
-      { id: uid(), nombre: "Laia M.", telefono: "600 000 000", zona: "Sala reservada", fecha: proximo(6), hora: "23:00", personas: 8, botella: "Barceló Añejo 70 cl", estado: "pendiente", creado: hace(25) },
-    ],
+    reservas: [],
     tiradas: [
       { id: uid(), mesa: 7, mezcla: m1, creado: hace(2) },
       { id: uid(), mesa: 14, mezcla: m2, creado: hace(14) },
@@ -155,13 +157,3 @@ export function turnoDemo(): EstadoBar {
     ocupadas: [1, 2, 6, 8, 9, 10, 12, 16],
   };
 }
-
-/** Fecha del próximo día de la semana indicado (6 = sábado) */
-function proximo(diaSemana: number) {
-  const d = new Date();
-  d.setDate(d.getDate() + (((diaSemana - d.getDay() + 7) % 7) || 7));
-  return fechaISO(d);
-}
-
-export const fechaISO = (d: Date) =>
-  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

@@ -50,10 +50,10 @@ export const CARTA: Producto[] = [
   { id: "caz-negro", cat: "cachimbas", nombre: "Segunda cazoleta, negro", desc: "Alarga la sesión sin cambiar de cachimba.", precio: 7, elegir: "cazoleta", real: true },
 
   // Coctelería: ejemplos por confirmar
-  { id: "amnesia", cat: "cocteles", nombre: "Amnesia Roja", desc: "Vodka, fresa, granada y borde de azúcar rojo.", precio: 9, foto: f("amnesia") },
-  { id: "atardecer", cat: "cocteles", nombre: "Atardecer en Pau Claris", desc: "Ron blanco, pomelo, limón y sirope de frutos rojos.", precio: 9, foto: f("atardecer") },
+  { id: "amnesia", cat: "cocteles", nombre: "Amnesia Roja", desc: "Vodka, fresa, granada y borde de azúcar rojo.", precio: 9, foto: f("amnesia"), detalle: f("duo") },
+  { id: "atardecer", cat: "cocteles", nombre: "Atardecer en Pau Claris", desc: "Ron blanco, pomelo, limón y sirope de frutos rojos.", precio: 9, foto: f("atardecer"), detalle: f("hielo") },
   { id: "mojito", cat: "cocteles", nombre: "Mojito de la casa", desc: "Ron, lima, hierbabuena y un golpe de melocotón.", precio: 8, foto: f("mojito") },
-  { id: "margarita", cat: "cocteles", nombre: "Margarita Blanca", desc: "Tequila, triple seco, limón y sal en el borde.", precio: 9, foto: f("margarita") },
+  { id: "margarita", cat: "cocteles", nombre: "Margarita Blanca", desc: "Tequila, triple seco, limón y sal en el borde.", precio: 9, foto: f("margarita"), detalle: f("margarita-sal") },
 
   // Copas: ejemplos por confirmar
   { id: "gin-prem", cat: "copas", nombre: "Gin-tonic premium", desc: "Hendrick's o Martin Miller's, con su botánico.", precio: 12 },
@@ -77,8 +77,8 @@ export const CARTA: Producto[] = [
   { id: "te-moruno", cat: "sin-alcohol", nombre: "Té moruno para dos", desc: "Tetera con hierbabuena.", precio: 5 },
 
   // Dulce: ejemplos por confirmar (los productos existen, el precio no está publicado)
-  { id: "batido", cat: "dulce", nombre: "Batido con nata", desc: "Chocolate, Oreo, Lotus o pistacho. Dilo en la nota.", precio: 5.5, foto: f("batido") },
-  { id: "gofre", cat: "dulce", nombre: "Gofre con nata", desc: "Recién hecho, con la cobertura que elijas.", precio: 5.5, elegir: "gofre", foto: f("gofre") },
+  { id: "batido", cat: "dulce", nombre: "Batido con nata", desc: "Chocolate, Oreo, Lotus o pistacho. Dilo en la nota.", precio: 5.5, foto: f("batido"), detalle: f("batido-macro") },
+  { id: "gofre", cat: "dulce", nombre: "Gofre con nata", desc: "Recién hecho, con la cobertura que elijas.", precio: 5.5, elegir: "gofre", foto: f("gofre"), detalle: f("gofre-caramelo") },
   { id: "tarta", cat: "dulce", nombre: "Tarta de queso", desc: "Con chocolate caliente por encima.", precio: 5, foto: f("tarta") },
 ];
 

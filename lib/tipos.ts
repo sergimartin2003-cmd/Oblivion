@@ -13,6 +13,8 @@ export interface Producto {
   desc: string;
   precio: number;
   foto?: string;
+  /** Segundo plano de la misma foto */
+  detalle?: string;
   /** Carga del tabaco: 1 rubio, 2 fusión, 3 negro */
   intensidad?: 1 | 2 | 3;
   /** Qué hay que elegir antes de añadirlo al pedido */
@@ -67,16 +69,32 @@ export interface Aviso {
   atendido: number | null;
 }
 
+export type EstadoReserva =
+  | "pendiente"
+  | "confirmada"
+  | "sentada"
+  | "terminada"
+  | "ausente"
+  | "cancelada"
+  | "bloqueo";
+
 export interface Reserva {
   id: string;
+  /** Número de sofá, igual que el de la mesa */
+  sofa: number;
+  /** Noche a la que pertenece (AAAA-MM-DD). La 1:00 del sábado sigue siendo la noche del viernes */
+  fecha: string;
+  /** Minutos desde las 0:00 de esa fecha. Pasa de 1440 de madrugada */
+  inicio: number;
+  duracion: number;
+  personas: number;
   nombre: string;
   telefono: string;
-  zona: string;
-  fecha: string;
-  hora: string;
-  personas: number;
   botella: string;
-  estado: "pendiente" | "confirmada" | "rechazada";
+  ocasion: string;
+  nota: string;
+  origen: "web" | "teléfono" | "en el bar";
+  estado: EstadoReserva;
   creado: number;
 }
 

@@ -14,19 +14,33 @@ npm run dev
 
 - Cliente: http://localhost:3000 (o `/?mesa=12`, que es lo que abre el QR de cada mesa)
 - Panel del bar: http://localhost:3000/panel (`/admin` lleva al mismo sitio)
+- Calendario de reservas: http://localhost:3000/panel#reservas
 - QR para imprimir: http://localhost:3000/panel/qr
 
 Abre cliente y panel en dos pestañas del mismo navegador: pedidos, carbón, cuenta, reservas
 y tiradas de la ruleta se sincronizan al momento. Cada pestaña de cliente puede ser una mesa distinta.
+
+## Reservas
+
+El cliente toca un sofá en el plano y elige noche y hora. La reserva entra en el panel como pendiente, en la fila de ese sofá.
+Mientras está pendiente o confirmada nadie más puede pedir ese sofá a esa hora.
+
+- **Noche**: una fila por sofá. Toca un hueco para apuntar una reserva, arrastra una para cambiarla de sofá o de hora
+  (en tablet, mantén pulsado) y tira del borde derecho para alargarla.
+- **Semana**, **Mes** y **Lista**: ocupación por sofá y día, vista general y agenda con buscador.
+- Se pueden bloquear sofás, avisar por WhatsApp, deshacer cambios y sacar la lista para Excel.
+- La madrugada cuenta como la noche anterior: la 1:00 del sábado sale en el viernes.
 
 ## Qué tocar
 
 | Archivo | Para qué |
 | --- | --- |
 | `lib/local.ts` | Dirección, teléfono, horario, número de mesas y enlace a la playlist |
+| `lib/sofas.ts` | Plano del local: salas, sofás, plazas y posición. La distribución actual es orientativa |
 | `lib/carta.ts` | Productos, precios y sabores. `real: true` = publicado por el local; sin marcar = ejemplo por confirmar |
 | `lib/ruleta.ts` | Ingredientes, perfiles de sabor, precios por tabaco y nombres de las mezclas |
-| `lib/store.ts` | Estado compartido y turno de demostración |
+| `lib/reservas.ts` | Horas disponibles, solapes y estados de las reservas |
+| `lib/store.ts` | Estado compartido y comandas de ejemplo. No hay reservas de ejemplo |
 | `app/globals.css` | Colores y tipografías |
 
 ## Antes de usarlo en el local
@@ -37,5 +51,5 @@ y tiradas de la ruleta se sincronizan al momento. Cada pestaña de cliente puede
    de `lib/store.ts` por una base de datos en tiempo real (Supabase, por ejemplo).
 2. **Acceso al panel.** `/panel` está abierto para la demo. Necesita inicio de sesión.
 3. **Fotos.** Salen de la ficha de Google Maps del local y de su web de reservas. Pide permiso al bar antes de publicar.
-4. **Precios.** Confirma con el bar todo lo que no lleve `real: true`, y también el número de mesas y las zonas.
+4. **Precios.** Confirma con el bar todo lo que no lleve `real: true`, y también los sofás, sus plazas y las salas de `lib/sofas.ts`.
 5. **Datos personales.** El formulario de reserva pide nombre y teléfono: hace falta política de privacidad.

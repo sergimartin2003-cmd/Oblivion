@@ -1,6 +1,6 @@
 "use client";
 import { AnimatePresence, motion } from "framer-motion";
-import { Banknote, BellRing, CreditCard, Flame, HandPlatter, QrCode, RotateCcw, Volume2, VolumeX, Zap } from "lucide-react";
+import { Banknote, BellRing, CreditCard, Eraser, Flame, HandPlatter, QrCode, Volume2, VolumeX, Zap } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useBar } from "@/context/BarProvider";
@@ -12,6 +12,7 @@ import { alAzar, BASES, crearMezcla, FINALES, TOQUES } from "@/lib/ruleta";
 import { activarAudio, timbrePedido, timbreUrgente, vibrar } from "@/lib/sonido";
 import type { Aviso, Pedido, TipoAviso } from "@/lib/tipos";
 import { uid } from "@/lib/formato";
+import { Calendario } from "./Calendario";
 import { Comanda } from "./Comanda";
 import { Lateral } from "./Lateral";
 
@@ -32,25 +33,42 @@ export function Panel() {
   const { estado, hacer, listo, libres } = useBar();
   const ahora = useAhora(1000);
   const [sonido, setSonido] = useState(false);
-  const vistos = useRef<{ pedidos: Set<string>; avisos: Set<string> } | null>(null);
+  const [vista, setVista] = useState<"comandas" | "reservas">("comandas");
+  const vistos = useRef<{ pedidos: Set<string>; avisos: Set<string>; reservas: Set<string> } | null>(null);
   const pendientes = estado.avisos.filter((a) => !a.atendido).sort((a, b) => a.creado - b.creado);
+
+  const porConfirmar = estado.reservas.filter((r) => r.estado === "pendiente").length;
+
+  // /panel#reservas abre directamente el calendario
+  useEffect(() => {
+    const leer = () => setVista(location.hash === "#reservas" ? "reservas" : "comandas");
+    leer();
+    addEventListener("hashchange", leer);
+    return () => removeEventListener("hashchange", leer);
+  }, []);
+  const verVista = (v: typeof vista) => {
+    setVista(v);
+    history.replaceState(null, "", v === "reservas" ? "#reservas" : location.pathname);
+    scrollTo({ top: 0, behavior: "instant" });
+  };
 
   // Suena solo con lo que entra después de abrir el panel
   useEffect(() => {
     if (!listo) return;
     const antes = vistos.current;
-    vistos.current = { pedidos: new Set(estado.pedidos.map((p) => p.id)), avisos: new Set(estado.avisos.map((a) => a.id)) };
+    vistos.current = { pedidos: new Set(estado.pedidos.map((p) => p.id)), avisos: new Set(estado.avisos.map((a) => a.id)), reservas: new Set(estado.reservas.map((r) => r.id)) };
     if (!antes) return;
     const avisoNuevo = estado.avisos.some((a) => !a.atendido && !antes.avisos.has(a.id));
     const pedidoNuevo = estado.pedidos.some((p) => p.estado === "recibido" && !antes.pedidos.has(p.id));
+    const reservaNueva = estado.reservas.some((r) => r.estado === "pendiente" && !antes.reservas.has(r.id));
     if (avisoNuevo) {
       vibrar([80, 60, 80]);
       if (sonido) timbreUrgente();
-    } else if (pedidoNuevo) {
+    } else if (pedidoNuevo || reservaNueva) {
       vibrar(60);
       if (sonido) timbrePedido();
     }
-  }, [estado.pedidos, estado.avisos, listo, sonido]);
+  }, [estado.pedidos, estado.avisos, estado.reservas, listo, sonido]);
 
   const simular = () => {
     const mesa = 1 + Math.floor(Math.random() * LOCAL.mesas);
@@ -78,6 +96,15 @@ export function Panel() {
             {ahora ? new Date(ahora).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" }) : "--:--"}
             {listo && `, ${libres} ${libres === 1 ? "mesa libre" : "mesas libres"}`}
           </span>
+          <div className="order-last flex w-full rounded-full border border-linea p-0.5 md:order-none md:w-auto" role="group" aria-label="Qué ver">
+            {([["comandas", "Comandas"], ["reservas", "Reservas"]] as const).map(([v, t]) => (
+              <button key={v} type="button" aria-pressed={vista === v} onClick={() => verVista(v)} className="relative flex min-h-10 flex-1 items-center justify-center gap-2 rounded-full px-5 text-sm font-bold text-niebla transition-colors hover:text-hueso aria-pressed:text-obsidiana aria-pressed:hover:text-obsidiana">
+                {vista === v && <motion.span layoutId="pestana" className="absolute inset-0 rounded-full bg-oro" transition={{ type: "spring", stiffness: 420, damping: 36 }} />}
+                <span className="relative">{t}</span>
+                {v === "reservas" && porConfirmar > 0 && <span className={`relative grid min-w-5 place-items-center rounded-full px-1.5 text-xs tabular-nums ${vista === v ? "bg-obsidiana text-oro-claro" : "latido bg-oro text-obsidiana"}`} aria-label={`${porConfirmar} por confirmar`}>{porConfirmar}</span>}
+              </button>
+            ))}
+          </div>
           <div className="ml-auto flex flex-wrap gap-2">
             <button
               type="button"
@@ -92,11 +119,15 @@ export function Panel() {
               className={`${boton} ${sonido ? "" : "border-brasa/60 text-brasa"}`}
             >
               {sonido ? <Volume2 size={17} aria-hidden /> : <VolumeX size={17} aria-hidden />}
-              {sonido ? "Sonido activo" : "Activar sonido"}
+              <span className="max-sm:sr-only">{sonido ? "Sonido activo" : "Activar sonido"}</span>
             </button>
-            <Link href="/panel/qr" className={boton}><QrCode size={17} aria-hidden /> QR de mesas</Link>
-            <button type="button" onClick={simular} className={boton}><Zap size={17} aria-hidden /> Simular pedido</button>
-            <button type="button" onClick={hacer.reiniciar} className={boton} aria-label="Reiniciar la demostración"><RotateCcw size={17} aria-hidden /></button>
+            <Link href="/panel/qr" className={boton}><QrCode size={17} aria-hidden /> <span className="max-sm:sr-only">QR de mesas</span></Link>
+            {vista === "comandas" && (
+              <>
+                <button type="button" onClick={simular} className={boton}><Zap size={17} aria-hidden /> <span className="max-sm:sr-only">Simular pedido</span></button>
+                <Vaciar className={boton} />
+              </>
+            )}
           </div>
         </div>
 
@@ -113,6 +144,16 @@ export function Panel() {
 
       <main className="px-4 lg:px-6">
         <h1 className="sr-only">Panel del bar</h1>
+        {vista === "reservas" ? <Calendario /> : <Comandas ahora={ahora} verReservas={() => verVista("reservas")} />}
+      </main>
+    </div>
+  );
+}
+
+function Comandas({ ahora, verReservas }: { ahora: number | null; verReservas: () => void }) {
+  const { estado, listo } = useBar();
+  return (
+    <>
         <Indicadores />
 
         <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_20rem]">
@@ -137,10 +178,9 @@ export function Panel() {
               );
             })}
           </div>
-          <Lateral ahora={ahora} />
+          <Lateral ahora={ahora} verReservas={verReservas} />
         </div>
-      </main>
-    </div>
+    </>
   );
 }
 
@@ -195,5 +235,30 @@ function Indicadores() {
         </div>
       ))}
     </dl>
+  );
+}
+
+/** Borra las comandas del turno. Pide un segundo toque porque no se puede deshacer */
+function Vaciar({ className }: { className: string }) {
+  const { estado, hacer } = useBar();
+  const [seguro, setSeguro] = useState(false);
+  const hay = estado.pedidos.length > 0;
+  useEffect(() => {
+    if (!seguro) return;
+    const t = setTimeout(() => setSeguro(false), 3500);
+    return () => clearTimeout(t);
+  }, [seguro]);
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        if (hay && !seguro) return setSeguro(true);
+        hacer.empezarTurno(!hay);
+        setSeguro(false);
+      }}
+      className={`${className} ${seguro ? "!border-brasa !text-brasa" : ""}`}
+    >
+      <Eraser size={17} aria-hidden /> <span className={seguro ? "" : "max-sm:sr-only"}>{!hay ? "Cargar ejemplos" : seguro ? "Toca otra vez para borrar" : "Vaciar comandas"}</span>
+    </button>
   );
 }

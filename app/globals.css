@@ -114,9 +114,64 @@
 .vuelta { animation: vuelta 5s linear infinite; }
 @keyframes barra { 50% { transform: scaleY(0.25); } }
 
+/* Letras solo con el borde */
+@utility contorno {
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--color-oro) 75%, transparent);
+}
+
+/* La luz LED del techo respira, y de vez en cuando parpadea como un neón */
+@keyframes neon { 0%, 100% { opacity: 0.55; } 38% { opacity: 1; } 41% { opacity: 0.5; } 43% { opacity: 0.95; } 70% { opacity: 0.7; } }
+.neon { animation: neon 7s ease-in-out infinite; }
+
+/* Fotos que nunca están del todo quietas */
+@keyframes deriva { from { transform: scale(1.08) translate(-2%, 1%); } to { transform: scale(1.2) translate(2%, -2%); } }
+.deriva { animation: deriva 9s ease-in-out infinite alternate; }
+
+/* Chispas de carbón */
+.chispa, .chispa-estalla { position: absolute; border-radius: 99px; background: var(--color-brasa); box-shadow: 0 0 10px 2px color-mix(in srgb, var(--color-brasa) 70%, transparent); }
+.chispa { bottom: -2%; opacity: 0; animation: chispa 9s linear infinite; }
+@keyframes chispa {
+  0% { transform: translate(0, 0); opacity: 0; }
+  12% { opacity: 0.95; }
+  55% { transform: translate(calc(var(--dx) * -0.6), -42vh); opacity: 0.6; }
+  100% { transform: translate(var(--dx), -86vh); opacity: 0; }
+}
+.chispa-estalla { top: 34%; opacity: 0; animation: estalla 1.3s cubic-bezier(0.1, 0.8, 0.3, 1) both; }
+@keyframes estalla {
+  0% { transform: translate(0, 0) scale(2); opacity: 1; }
+  100% { transform: translate(var(--dx), calc(var(--dy) + 90px)) scale(0.3); opacity: 0; }
+}
+
+/* Brasa que recorre el marco de la ruleta. Al girar, corre */
+@property --giro { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+@keyframes marco { to { --giro: 360deg; } }
+.marco-vivo::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 2px;
+  background: conic-gradient(from var(--giro), transparent 0 62%, var(--color-brasa) 82%, var(--color-oro-claro) 90%, transparent 91%);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: marco 7s linear infinite;
+  pointer-events: none;
+}
+.marco-vivo[data-gira="true"]::before { animation-duration: 0.9s; }
+
+/* Reflejo de neón que cruza el nombre del pie */
+@keyframes reflejo { from { background-position: 130% 0; } to { background-position: -130% 0; } }
+.reflejo {
+  color: transparent;
+  background: linear-gradient(100deg, var(--color-ceniza) 42%, var(--color-led) 49%, var(--color-hueso) 51%, var(--color-ceniza) 58%) 0 0 / 250% 100%;
+  background-clip: text;
+  animation: reflejo 6s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .urgente, .latido, .vuelta { animation: none; }
+  .urgente, .latido, .vuelta, .neon, .deriva, .reflejo, .marco-vivo::before { animation: none; }
+  .chispa, .chispa-estalla { display: none; }
   .urgente { box-shadow: 0 0 0 2px var(--color-brasa); }
 }
 

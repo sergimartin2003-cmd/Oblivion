@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react";
-import { almacen, turnoDemo } from "@/lib/store";
+import { choque, ocupa } from "@/lib/reservas";
+import { almacen, turnoDemo, turnoVacio } from "@/lib/store";
 import { uid } from "@/lib/formato";
 import { LOCAL } from "@/lib/local";
 import type { EstadoBar, EstadoPedido, Linea, Mezcla, Reserva, TipoAviso } from "@/lib/tipos";
@@ -43,16 +44,42 @@ const acciones = {
       tiradas: [{ id: uid(), mesa, mezcla, creado: Date.now() }, ...e.tiradas].slice(0, 20),
     }));
   },
-  reservar(r: Omit<Reserva, "id" | "estado" | "creado">) {
+  /** Devuelve el id, o null si alguien acaba de quedarse ese sofá a esa hora */
+  reservar(r: Omit<Reserva, "id" | "creado">) {
     const id = uid();
-    almacen.cambiar((e) => ({
-      ...e,
-      reservas: [{ ...r, id, estado: "pendiente", creado: Date.now() }, ...e.reservas],
-    }));
-    return id;
+    let hecha = false;
+    almacen.cambiar((e) => {
+      if (choque(e.reservas, r)) return e;
+      hecha = true;
+      return { ...e, reservas: [...e.reservas, { ...r, id, creado: Date.now() }] };
+    });
+    return hecha ? id : null;
   },
-  resolverReserva(id: string, estado: Reserva["estado"]) {
-    almacen.cambiar((e) => ({ ...e, reservas: e.reservas.map((r) => (r.id === id ? { ...r, estado } : r)) }));
+  /** Cambia lo que haga falta. false si el nuevo hueco está ocupado */
+  cambiarReserva(id: string, parche: Partial<Omit<Reserva, "id">>) {
+    let hecho = false;
+    almacen.cambiar((e) => {
+      const antes = e.reservas.find((r) => r.id === id);
+      if (!antes) return e;
+      const despues = { ...antes, ...parche };
+      if (ocupa(despues) && choque(e.reservas, despues, id)) return e;
+      hecho = true;
+      // Sentar a la gente ocupa la mesa en el panel de comandas, y al irse la libera
+      const libres = antes.estado === "sentada" ? e.ocupadas.filter((m) => m !== antes.sofa) : e.ocupadas;
+      return {
+        ...e,
+        reservas: e.reservas.map((r) => (r.id === id ? despues : r)),
+        ocupadas: despues.estado === "sentada" ? [...new Set([...libres, despues.sofa])] : libres,
+      };
+    });
+    return hecho;
+  },
+  borrarReserva(id: string) {
+    almacen.cambiar((e) => ({ ...e, reservas: e.reservas.filter((r) => r.id !== id) }));
+  },
+  /** Recupera una reserva borrada, si su hueco sigue libre */
+  restaurarReserva(r: Reserva) {
+    almacen.cambiar((e) => (ocupa(r) && choque(e.reservas, r) ? e : { ...e, reservas: [...e.reservas, r] }));
   },
   marcarMesa(mesa: number, ocupada: boolean) {
     almacen.cambiar((e) => ({
@@ -67,10 +94,12 @@ const acciones = {
       ocupadas: e.ocupadas.filter((m) => m !== mesa),
       pedidos: e.pedidos.map((p) => (p.mesa === mesa ? { ...p, estado: "entregado", cerrado: true } : p)),
       avisos: e.avisos.map((a) => (a.mesa === mesa && !a.atendido ? { ...a, atendido: Date.now() } : a)),
+      reservas: e.reservas.map((r) => (r.sofa === mesa && r.estado === "sentada" ? { ...r, estado: "terminada" } : r)),
     }));
   },
-  reiniciar() {
-    almacen.cambiar(() => turnoDemo());
+  /** Pedidos de ejemplo o panel en blanco. Las reservas no se tocan */
+  empezarTurno(conEjemplos: boolean) {
+    almacen.cambiar((e) => ({ ...(conEjemplos ? turnoDemo() : turnoVacio()), reservas: e.reservas }));
   },
 };
 

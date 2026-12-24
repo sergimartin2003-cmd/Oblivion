@@ -2,13 +2,15 @@
 import { useState } from "react";
 import { useBar } from "@/context/BarProvider";
 import { euros, reloj, totalPedido } from "@/lib/formato";
-import { LOCAL } from "@/lib/local";
+import { hora, LOCAL } from "@/lib/local";
+import { nocheDe } from "@/lib/reservas";
+import { nombreSofa } from "@/lib/sofas";
 
-export function Lateral({ ahora }: { ahora: number | null }) {
+export function Lateral({ ahora, verReservas }: { ahora: number | null; verReservas: () => void }) {
   return (
     <aside className="grid content-start gap-5 md:grid-cols-3 xl:grid-cols-1">
       <Mesas />
-      <Reservas />
+      <Esperados ahora={ahora} verReservas={verReservas} />
       <Tiradas ahora={ahora} />
     </aside>
   );
@@ -68,32 +70,26 @@ function Mesas() {
   );
 }
 
-function Reservas() {
-  const { estado, hacer } = useBar();
-  const lista = [...estado.reservas].filter((r) => r.estado !== "rechazada").sort((a, b) => (a.estado === b.estado ? a.fecha.localeCompare(b.fecha) : a.estado === "pendiente" ? -1 : 1));
+/** Lo que llega esta noche. El calendario entero está en la pestaña Reservas */
+function Esperados({ ahora, verReservas }: { ahora: number | null; verReservas: () => void }) {
+  const { estado } = useBar();
+  const noche = ahora ? nocheDe(ahora) : "";
+  const lista = estado.reservas
+    .filter((r) => r.fecha === noche && (r.estado === "confirmada" || r.estado === "pendiente"))
+    .sort((a, b) => a.inicio - b.inicio);
   return (
     <section className={caja}>
-      <h2 className="text-sm font-bold">Reservados</h2>
-      {!lista.length && <p className="mt-3 text-sm text-niebla">Sin reservas por ahora.</p>}
+      <h2 className="flex items-baseline justify-between text-sm font-bold">
+        Reservas de esta noche
+        <button type="button" onClick={verReservas} className="-my-2 py-2 font-semibold text-oro-claro hover:underline">Calendario</button>
+      </h2>
+      {!lista.length && <p className="mt-3 text-sm text-niebla">No se espera a nadie más.</p>}
       <ul className="mt-1 divide-y divide-linea">
-        {lista.map((r) => (
-          <li key={r.id} className="py-3 text-sm">
-            <p className="flex justify-between gap-3 font-semibold">
-              <span>{r.nombre}, {r.personas} pers.</span>
-              <span className="tabular-nums">
-                {new Date(`${r.fecha}T12:00`).toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" })}, {r.hora}
-              </span>
-            </p>
-            <p className="mt-1 text-niebla">{r.zona}. {r.botella}</p>
-            <a href={`tel:${r.telefono.replace(/\s/g, "")}`} className="mt-1 inline-block py-1 text-oro-claro hover:underline">{r.telefono}</a>
-            {r.estado === "pendiente" ? (
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => hacer.resolverReserva(r.id, "confirmada")} className="min-h-11 rounded-xl bg-oro font-bold text-obsidiana transition-colors hover:bg-oro-claro">Confirmar</button>
-                <button type="button" onClick={() => hacer.resolverReserva(r.id, "rechazada")} className="min-h-11 rounded-xl border border-linea font-semibold transition-colors hover:border-brasa hover:text-brasa">Rechazar</button>
-              </div>
-            ) : (
-              <p className="mt-1 font-semibold text-led">Confirmada</p>
-            )}
+        {lista.slice(0, 6).map((r) => (
+          <li key={r.id} className="grid grid-cols-[3.2rem_1fr_auto] gap-x-2 py-2.5 text-sm">
+            <span className="font-bold tabular-nums">{hora(r.inicio)}</span>
+            <span className="truncate">{r.nombre}, {r.personas}</span>
+            <span className={r.estado === "pendiente" ? "text-oro-claro" : "text-niebla"}>{r.estado === "pendiente" ? "Por confirmar" : nombreSofa(r.sofa)}</span>
           </li>
         ))}
       </ul>
