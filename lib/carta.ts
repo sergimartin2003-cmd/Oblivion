@@ -50,10 +50,10 @@ export const CARTA: Producto[] = [
   { id: "caz-negro", cat: "cazoletas", nombre: "Cazoleta negro", desc: "Segunda cazoleta para alargar la sesión.", precio: 7, elegir: "cazoleta" },
   { id: "caz-fusion", cat: "cazoletas", nombre: "Cazoleta fusión", desc: "Segunda cazoleta para alargar la sesión.", precio: 7, elegir: "cazoleta" },
 
-  { id: "agua", cat: "bebidas", nombre: "Agua mineral", desc: "Botella de 50 cl.", precio: 2 },
-  { id: "cola", cat: "bebidas", nombre: "Coca-Cola Zero u original", desc: "Botellín de cristal de 200 ml.", precio: 2.5 },
-  { id: "redbull", cat: "bebidas", nombre: "Red Bull", desc: "Lata de 250 ml, helada.", precio: 3.5 },
-  { id: "mojito-sin", cat: "bebidas", nombre: "Mojito sin alcohol Oblivion", desc: "Lima, menta fresca y soda.", precio: 6 },
+  { id: "agua", cat: "bebidas", nombre: "Agua mineral 50 cl", desc: "De manantial, embotellada.", precio: 2 },
+  { id: "cola", cat: "bebidas", nombre: "Coca-Cola Original o Zero", desc: "Botellín de cristal de 200 ml.", precio: 2.5, elegir: "variante", variantes: ["Original", "Zero"] },
+  { id: "redbull", cat: "bebidas", nombre: "Red Bull Energy Drink", desc: "Lata de 250 ml, helada.", precio: 3.5 },
+  { id: "mojito-sin", cat: "bebidas", nombre: "Mojito sin alcohol Oblivion", desc: "Cóctel de lima, menta fresca y soda.", precio: 6 },
 ];
 
 export const producto = (id: string) => CARTA.find((p) => p.id === id)!;

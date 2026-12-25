@@ -25,8 +25,8 @@ const x = (nombre: string, vibes: Vibe[], d: number, f: number, i: number): Ingr
 /** Hueco por rellenar: pasa por los carretes, pero nunca sale premiado */
 const HUECO = x(PENDIENTE, [], 0, 0, 0);
 
-/** Los ocho primeros los publica el bar. El resto de sabores viene del encargo */
-export const BASES: Ingrediente[] = [
+/** Los sabores que publica el bar. Son los únicos que se mezclan en la ruleta */
+const SABORES_BAR: Ingrediente[] = [
   x("Love 66", ["frutal", "fresco"], 7, 6, 4),
   x("Lady Killer", ["frutal", "fresco"], 7, 5, 4),
   x("Mi Amor", ["dulce", "frutal"], 8, 4, 3),
@@ -35,19 +35,13 @@ export const BASES: Ingrediente[] = [
   x("Doble Manzana", ["intenso"], 5, 2, 9),
   x("Cítricos Helados", ["fresco", "intenso"], 4, 9, 7),
   x("Menta & Limón", ["fresco", "intenso"], 3, 9, 6),
-  x("Uva Negra", ["frutal", "intenso"], 7, 3, 7),
-  x("Tarta de Limón", ["dulce", "intenso"], 9, 2, 5),
-  x("Frutos Rojos", ["frutal", "dulce"], 7, 3, 5),
-  HUECO,
 ];
 
-export const TOQUES: Ingrediente[] = [
-  x("Maracuyá", ["frutal", "intenso"], 6, 3, 7),
-  x("Mango", ["frutal", "dulce"], 8, 2, 4),
-  x("Pera", ["frutal", "fresco"], 6, 5, 3),
-  x("Galleta Lotus", ["dulce"], 10, 0, 4),
-  HUECO,
-];
+/** La mezcla del mes cambia, así que solo sale con «Sorpréndeme» */
+export const BASES: Ingrediente[] = [...SABORES_BAR, x("Mezcla del mes", [], 5, 5, 5)];
+
+/** El mismo catálogo en otro orden: la mezcla siempre junta dos sabores distintos */
+export const TOQUES: Ingrediente[] = [4, 6, 2, 7, 0, 5, 3, 1].map((n) => SABORES_BAR[n]);
 
 export const FINALES: Ingrediente[] = [
   x("Extra Hielo", ["fresco"], 2, 10, 5),
@@ -90,7 +84,10 @@ export function sortear(vibes: ReadonlySet<Vibe>): Ingrediente[] {
     const p = perfil(t, "Rubio");
     return ejes.reduce((s, e) => s + p[e], 0);
   };
-  const intentos = Array.from({ length: ejes.length ? 3 : 1 }, () => grupos.map((g) => alAzar(g)));
+  const intentos = Array.from({ length: ejes.length ? 3 : 1 }, () => {
+    const base = alAzar(grupos[0]);
+    return [base, alAzar(grupos[1].filter((t) => t !== base)), alAzar(grupos[2])];
+  });
   return intentos.reduce((a, b) => (nota(b) > nota(a) ? b : a));
 }
 

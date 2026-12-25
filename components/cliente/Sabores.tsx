@@ -1,12 +1,12 @@
 import Image from "next/image";
 import { Cinta } from "@/components/ui/Cinta";
-import { BASES, FINALES, TOQUES } from "@/lib/ruleta";
+import { BASES, FINALES } from "@/lib/ruleta";
 
 const FOTOS = ["violeta", "hielo", "oro", "cazoletas", "tallado", "duo", "batido-macro", "trio"];
 
 /** Los sabores de la ruleta pasando de largo, con fotos entre medias */
 export function Sabores() {
-  const filas = [BASES.slice(0, 8), [...TOQUES, ...FINALES]];
+  const filas = [BASES.slice(0, 5), [...BASES.slice(5), ...FINALES]];
   return (
     <div className="relative z-10 -mt-6 space-y-2 overflow-hidden pb-6 md:space-y-4" aria-hidden>
       {filas.map((fila, f) => (

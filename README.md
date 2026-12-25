@@ -55,7 +55,7 @@ Mientras está pendiente o confirmada nadie más puede pedir ese sofá a esa hor
 4. **Datos por especificar.** Todo lo que el bar no ha publicado sale como «sergio especifíca amor». Falta:
    - Precio de la mezcla del mes: el bar la anuncia sin él.
    - Suplemento por hielo extra y por zumo, un tercer gestor de calor y la explicación de Kaloud y Provost.
-   - Un hueco por carrete de la ruleta, y el dulzor y frescor de cada sabor.
+   - Un acabado más para el último carrete de la ruleta, y el dulzor y frescor de cada sabor.
    - Número de mesas, zonas, sofás, plazas y plano. Al tenerlos, pon `mesasConfirmadas: true` en `lib/local.ts`.
    - Cuánto dura una reserva (`DURACION_RESERVA`, ahora 2 h 30 de relleno).
 5. **Datos personales.** El formulario de reserva pide nombre y teléfono: hace falta política de privacidad.

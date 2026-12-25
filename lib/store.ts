@@ -115,8 +115,8 @@ const deRuleta = (mezcla: Mezcla, tabaco: "rubio" | "fusion" | "negro", opciones
 export function turnoDemo(): EstadoBar {
   const ya = Date.now();
   const hace = (min: number) => ya - min * 60_000;
-  const m1: Mezcla = { nombre: "Isla Sin Cobertura", base: "Hawai", toque: "Maracuyá", final: "Hierbabuena" };
-  const m2: Mezcla = { nombre: "Amnesia Polar", base: "Cítricos Helados", toque: "Pera", final: "Extra Hielo" };
+  const m1: Mezcla = { nombre: "Isla Sin Cobertura", base: "Hawai", toque: "Bananero", final: "Hierbabuena" };
+  const m2: Mezcla = { nombre: "Amnesia Polar", base: "Cítricos Helados", toque: "Menta & Limón", final: "Extra Hielo" };
   const p = (
     numero: number,
     mesa: number,
@@ -135,10 +135,10 @@ export function turnoDemo(): EstadoBar {
     contador: 6,
     pedidos: [
       p(6, 7, 1.4, "recibido", [deRuleta(m1, "fusion", ["Tabaco fusión", "Kaloud", "Agua", "2 boquillas"]), de("mojito-sin", 2)]),
-      p(5, 11, 4.2, "recibido", [de("cola", 3), de("caz-rubio", 1, ["Hawai"])], "Una sin hielo"),
+      p(5, 11, 4.2, "recibido", [de("cola", 3, ["Zero"]), de("caz-rubio", 1, ["Hawai"])], "Una sin hielo"),
       p(4, 3, 9.6, "preparando", [de("negro", 1, ["Doble Manzana", "Provost", "Hielo extra", "1 boquilla"]), de("redbull", 2)]),
       p(3, 14, 12.8, "camino", [deRuleta(m2, "rubio", ["Tabaco rubio", "Kaloud", "Hielo extra", "3 boquillas"])]),
-      p(2, 5, 38, "entregado", [de("rubio", 2, ["Love 66", "Kaloud", "Agua", "2 boquillas"]), de("cola", 4)], "", 5),
+      p(2, 5, 38, "entregado", [de("rubio", 2, ["Love 66", "Kaloud", "Agua", "2 boquillas"]), de("cola", 4, ["Original"])], "", 5),
       p(1, 3, 52, "entregado", [de("mojito-sin", 2), de("agua")]),
     ],
     avisos: [{ id: uid(), mesa: 5, tipo: "carbon", creado: hace(2.1), atendido: null }],

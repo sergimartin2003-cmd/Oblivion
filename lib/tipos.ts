@@ -12,7 +12,9 @@ export interface Producto {
   /** Carga del tabaco: 1 rubio, 2 fusión, 3 negro */
   intensidad?: 1 | 2 | 3;
   /** Qué hay que elegir antes de añadirlo al pedido */
-  elegir?: "cachimba" | "cazoleta";
+  elegir?: "cachimba" | "cazoleta" | "variante";
+  /** Con elegir "variante": cuál de ellas quiere */
+  variantes?: string[];
   agotado?: boolean;
 }
 

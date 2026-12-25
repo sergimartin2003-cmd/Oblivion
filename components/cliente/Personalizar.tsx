@@ -22,6 +22,7 @@ export function Personalizar({ producto, cerrar }: { producto: Producto | null; 
 function Formulario({ producto, abierta, cerrar }: { producto: Producto | null; abierta: boolean; cerrar: () => void }) {
   const { anadir } = useCliente();
   const [sabor, setSabor] = useState<string | null>(null);
+  const [variante, setVariante] = useState<string | null>(null);
   const [gestor, setGestor] = useState("Kaloud");
   const [liquido, setLiquido] = useState("Agua");
   const [boquillas, setBoquillas] = useState(1);
@@ -32,7 +33,7 @@ function Formulario({ producto, abierta, cerrar }: { producto: Producto | null; 
   const pideSabor = cachimba || tipo === "cazoleta";
   const extra = cachimba ? LIQUIDOS.find((l) => l.id === liquido)!.extra : 0;
   const precio = producto.precio === null ? null : producto.precio + (extra ?? 0);
-  const falta = pideSabor && !sabor ? "Elige un sabor" : null;
+  const falta = pideSabor && !sabor ? "Elige un sabor" : tipo === "variante" && !variante ? "Elige cuál quieres" : null;
 
   const listo = () => {
     anadir({
@@ -42,6 +43,7 @@ function Formulario({ producto, abierta, cerrar }: { producto: Producto | null; 
       cat: producto.cat,
       opciones: [
         ...(pideSabor && sabor ? [sabor] : []),
+        ...(variante ? [variante] : []),
         ...(cachimba ? [gestor, liquido, `${boquillas} ${boquillas === 1 ? "boquilla" : "boquillas"}`] : []),
       ],
     });
@@ -62,6 +64,7 @@ function Formulario({ producto, abierta, cerrar }: { producto: Producto | null; 
       }
     >
       {producto.desc && <p className="text-sm text-niebla">{producto.desc}</p>}
+      {producto.variantes && <Opciones titulo="Cuál quieres" columnas lista={producto.variantes.map((id) => ({ id }))} valor={variante} cambiar={setVariante} />}
       {pideSabor && <Opciones titulo="Sabor" lista={SABORES.map((id) => ({ id }))} valor={sabor} cambiar={setSabor} />}
       {cachimba && (
         <>
