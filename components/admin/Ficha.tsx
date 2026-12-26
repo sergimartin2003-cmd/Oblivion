@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Boton } from "@/components/ui/Boton";
 import { Hoja } from "@/components/ui/Hoja";
+import { GRUPOS } from "@/lib/carta";
 import { uid } from "@/lib/formato";
 import { VIBES } from "@/lib/ruleta";
 import type { Producto, Sabor, Tabaco, Vibe } from "@/lib/tipos";
@@ -24,14 +25,27 @@ export function Ficha({ abierta, cerrar, mandar }: { abierta: Abierta; cerrar: (
   const [vibes, setVibes] = useState<Vibe[]>(s?.vibes ?? []);
   const [desc, setDesc] = useState(p?.desc ?? "");
   const [precio, setPrecio] = useState(p?.precio == null ? "" : String(p.precio).replace(".", ","));
+  const [grupo, setGrupo] = useState(p?.grupo ?? "Refrescos y cervezas");
+  const [variantes, setVariantes] = useState(p?.variantes?.join(", ") ?? "");
+  const [nuevo, setNuevo] = useState(!!p?.nuevo);
   const [enviando, setEnviando] = useState(false);
   const n = leerPrecio(precio);
   const cat = p?.cat ?? (es === "producto" ? abierta.cat : undefined);
   const sePuedeQuitar = !!x && (es === "sabor" || cat === "bebidas" || cat === "comida");
 
+  // Las cachimbas llevan sus propias preguntas
+  const conOpciones = cat === "bebidas" || cat === "comida";
+
   const guardar = async () => {
     setEnviando(true);
-    const datos = es === "sabor" ? { nombre, marca, tabaco, vibes } : { nombre, desc, precio: n ?? null, ...(x ? {} : { cat }) };
+    const datos = es === "sabor" ? { nombre, marca, tabaco, vibes } : {
+            nombre,
+            desc,
+            precio: n ?? null,
+            ...(x ? {} : { cat }),
+            ...(cat === "bebidas" ? { grupo } : {}),
+            ...(conOpciones ? { variantes: variantes.split(","), nuevo } : {}),
+          };
     const bien = await mandar(x ? { tipo: "editar", id: x.id, datos } : { tipo: es, id: `n-${uid()}`, datos }, { texto: x ? "Guardado. Ya se ve en la web." : `${nombre.trim()}: añadido a la carta.` });
     setEnviando(false);
     if (bien) cerrar();
@@ -75,6 +89,19 @@ export function Ficha({ abierta, cerrar, mandar }: { abierta: Abierta; cerrar: (
             Precio en euros
             <input inputMode="decimal" value={precio} placeholder="Sin precio" onChange={(e) => setPrecio(e.target.value)} className={campo} />
           </label>
+          {cat === "bebidas" && <Elegir titulo="Tipo" opciones={GRUPOS.map((g) => [g, g])} valor={[grupo]} cambiar={setGrupo} />}
+          {conOpciones && (
+            <>
+              <label className={rotulo}>
+                Para elegir, separado por comas
+                <textarea value={variantes} rows={2} onChange={(e) => setVariantes(e.target.value)} placeholder="Mango, Fresa, Coco" className={`${campo} h-auto resize-none py-3`} />
+              </label>
+              <label className="mt-5 flex min-h-11 cursor-pointer items-center gap-3 text-sm font-semibold">
+                <input type="checkbox" checked={nuevo} onChange={(e) => setNuevo(e.target.checked)} className="size-5 shrink-0 accent-oro" />
+                Ponerle la etiqueta «Nuevo»
+              </label>
+            </>
+          )}
         </>
       )}
       {sePuedeQuitar && (

@@ -7,7 +7,7 @@ import { FotoViva } from "@/components/ui/FotoViva";
 import { TituloHumo } from "@/components/ui/TituloHumo";
 import { useCliente } from "@/context/ClienteProvider";
 import { useMenu } from "@/context/MenuProvider";
-import { conMarca, NOMBRE_CAZOLETA, VISTAS, type Vista } from "@/lib/carta";
+import { conMarca, FAMILIAS, NOMBRE_CAZOLETA, VISTAS, type Vista } from "@/lib/carta";
 import { euros } from "@/lib/formato";
 import { agrupar, buscar, saboresDe } from "@/lib/menu";
 import { PENDIENTE } from "@/lib/pendiente";
@@ -27,13 +27,13 @@ const VISTAZO: Record<string, string> = { "mezcla-mes": "grabado", rubio: "viole
 
 const CARGA = { 1: "Intensidad baja", 2: "Intensidad media", 3: "Intensidad alta" } as const;
 
-/** Lo que sale en cada pestaña. En «Toda la carta» van todas, y los sabores al final porque son los que más ocupan */
+/** Lo que sale en cada pestaña. En «Toda la carta» van todas, y las bebidas al final porque son las que más ocupan */
 const PARTES: { id: Exclude<Vista, "todo"> | "mes"; en: Vista[]; titulo: string }[] = [
   { id: "mes", en: ["todo", "shishas"], titulo: "Shisha del mes" },
   { id: "shishas", en: ["todo", "shishas"], titulo: "Shishas" },
-  { id: "bebidas", en: ["todo", "bebidas"], titulo: "Bebidas" },
-  { id: "comida", en: ["todo", "comida"], titulo: "Comida" },
   { id: "sabores", en: ["todo", "shishas", "sabores"], titulo: "Sabores de shisha" },
+  { id: "comida", en: ["todo", "comida"], titulo: "Comida" },
+  { id: "bebidas", en: ["todo", "bebidas"], titulo: "Bebidas" },
 ];
 
 /** Las tres cazoletas de cambio salen en una sola fila: el tabaco se elige dentro */
@@ -130,7 +130,7 @@ export function Carta() {
                 {partes.map((p) => (
                   <section key={p.id} aria-label={p.titulo}>
                     {partes.length > 1 && <h3 className="border-b border-oro/40 pb-3 text-lg font-bold text-oro-claro">{p.titulo}</h3>}
-                    {p.id === "sabores" ? <Sabores tabaco={tabaco} cambiar={setTabaco} /> : <Filas lista={p.filas} pista={pista} elegir={elegir} />}
+                    {p.id === "sabores" ? <Sabores tabaco={tabaco} cambiar={setTabaco} /> : p.id === "bebidas" ? <Bebidas lista={p.filas} pista={pista} elegir={elegir} /> : <Filas lista={p.filas} pista={pista} elegir={elegir} />}
                   </section>
                 ))}
               </div>
@@ -139,6 +139,59 @@ export function Carta() {
         </AnimatePresence>
       </div>
     </section>
+  );
+}
+
+/** Las bebidas por familias. Las que solo son un nombre y un precio van en fichas, para que quepan todas */
+function Bebidas({ lista, pista, elegir }: { lista: Producto[]; pista?: string; elegir: (p: Producto) => void }) {
+  const familias = FAMILIAS.map((f, i) => ({ ...f, id: `bebidas-${i}`, suyas: lista.filter((p) => f.grupos.includes(p.grupo ?? "")) })).filter((f) => f.suyas.length);
+  return (
+    <>
+      <nav aria-label="Tipos de bebida" className="-ml-3 flex flex-wrap pt-3">
+        {familias.map((f) => (
+          <a key={f.id} href={`#${f.id}`} onClick={(e) => { e.preventDefault(); document.getElementById(f.id)?.scrollIntoView(); }} className="flex min-h-11 items-center rounded-full px-3 text-sm font-semibold text-oro-claro underline decoration-oro/40 underline-offset-4 transition-colors hover:decoration-oro">
+            {f.nombre}
+          </a>
+        ))}
+      </nav>
+      {familias.map((f) => (
+        <section key={f.id} id={f.id} aria-label={f.nombre} className="scroll-mt-36 pt-6 sm:scroll-mt-44">
+          <h4 className="text-base font-bold text-hueso/90">{f.nombre}</h4>
+          {f.ayuda && <p className="mt-1 text-sm text-niebla">{f.ayuda}</p>}
+          {f.fichas ? <Fichas grupos={f.grupos} lista={f.suyas} elegir={elegir} /> : <Filas lista={f.suyas} pista={pista} elegir={elegir} />}
+        </section>
+      ))}
+    </>
+  );
+}
+
+function Fichas({ grupos, lista, elegir }: { grupos: string[]; lista: Producto[]; elegir: (p: Producto) => void }) {
+  const { lineas } = useCliente();
+  const varios = grupos.length > 1;
+  return (
+    <dl className={varios ? "" : "pt-3"}>
+      {grupos.map((g) => {
+        const suyas = lista.filter((p) => p.grupo === g);
+        if (!suyas.length) return null;
+        return (
+          <div key={g} className={`border-b border-linea ${varios ? "py-4 sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-4" : "pb-5"}`}>
+            <dt className={varios ? "titular text-xl leading-tight text-hueso sm:pt-2.5" : "sr-only"}>{g}</dt>
+            <dd className={`flex flex-wrap gap-2 ${varios ? "mt-3 sm:mt-0" : ""}`}>
+              {suyas.map((p) => {
+                const van = lineas.filter((l) => l.productoId === p.id).reduce((s, l) => s + l.cantidad, 0);
+                return (
+                  <button key={p.id} type="button" data-producto={p.id} disabled={p.agotado} aria-label={`${p.elegir ? "Elegir" : "Añadir"} ${p.nombre}, ${p.agotado ? "agotado" : euros(p.precio)}${van ? `. Llevas ${van}` : ""}`} onClick={() => elegir(p)} className={`flex min-h-11 items-center gap-2 rounded-full border px-4 py-2 text-left text-sm font-semibold transition-colors disabled:text-niebla/60 enabled:hover:border-oro enabled:hover:bg-oro/12 ${van ? "border-oro bg-oro/12 text-hueso" : "border-linea text-hueso/85"}`}>
+                    {van ? <span className="grid size-5 shrink-0 place-items-center rounded-full bg-oro text-xs font-extrabold tabular-nums text-obsidiana">{van}</span> : !p.agotado && <Plus size={15} strokeWidth={2.6} aria-hidden className="-ml-0.5 shrink-0 text-oro" />}
+                    <span>{p.nombre}</span>
+                    <span className="shrink-0 font-medium tabular-nums text-niebla">{p.agotado ? "Agotado" : p.precio === null ? "" : euros(p.precio)}</span>
+                  </button>
+                );
+              })}
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
   );
 }
 
@@ -266,7 +319,7 @@ function Fila({ p, i, pista, elegir }: Ficha) {
           </span>
         )}
         <div className={`min-w-0 flex-1 transition-transform duration-500 ease-humo ${p.agotado ? "" : "lg:group-hover:translate-x-3"}`}>
-          <h4 className={`titular text-2xl leading-tight transition-colors sm:text-[1.75rem] ${p.agotado ? "" : "group-hover:text-oro-claro"}`}>{p.nombre}</h4>
+          <h4 aria-level={p.grupo ? 5 : 4} className={`titular text-2xl leading-tight transition-colors sm:text-[1.75rem] ${p.agotado ? "" : "group-hover:text-oro-claro"}`}>{p.nombre}{p.nuevo && " "}{p.nuevo && <span className="inline-block rounded-full bg-led/15 px-2.5 py-0.5 align-middle font-sans text-xs font-bold tracking-normal text-led">Nuevo</span>}</h4>
           <Detalle p={p} className="mt-1.5" />
           {p.intensidad && (
             <p className="mt-2 flex items-center gap-1.5 text-xs text-niebla">
@@ -289,7 +342,9 @@ function Fila({ p, i, pista, elegir }: Ficha) {
 }
 
 function Detalle({ p, className }: { p: Producto; className: string }) {
-  return p.desc ? <p className={`text-sm leading-relaxed text-niebla ${className}`}>{p.desc}</p> : null;
+  // Sin descripción, cuenta entre qué se puede elegir
+  const texto = p.desc || p.variantes?.join(", ");
+  return texto ? <p className={`text-sm leading-relaxed text-niebla ${className}`}>{texto}</p> : null;
 }
 
 function Precio({ p, className = "" }: { p: Producto; className?: string }) {

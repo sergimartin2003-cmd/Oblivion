@@ -26,15 +26,22 @@ export interface Producto {
   precio: number | null;
   /** Carga del tabaco: 1 rubio, 2 fusión, 3 negro */
   intensidad?: 1 | 2 | 3;
-  /** Qué hay que elegir antes de añadirlo al pedido */
+  /** Qué hay que elegir antes de añadirlo al pedido. En bebidas y comida se calcula solo (lib/menu.ts) */
   elegir?: "cachimba" | "cazoleta" | "variante";
   /** Qué sabores se pueden elegir. Fusión y VIP llevan los de rubio y los de negro */
   tabaco?: Tabaco | "fusion" | "vip";
   /** Solo la shisha del mes: con qué tabaco se sirve y cómo es */
   tabacos?: Tabaco[];
   vibes?: Vibe[];
-  /** Con elegir "variante": cuál de ellas quiere */
+  /** En las bebidas: cócteles, ron, batidos… (GRUPOS, en lib/carta.ts) */
+  grupo?: string;
+  /** Hay que elegir una de estas */
   variantes?: string[];
+  /** Además de las variantes se puede escribir otra cosa. Es el texto del botón */
+  otra?: string;
+  /** Se puede pedir con esto, sin que cambie el precio */
+  anadido?: string;
+  nuevo?: boolean;
   agotado?: boolean;
 }
 

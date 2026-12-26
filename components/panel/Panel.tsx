@@ -75,7 +75,7 @@ export function Panel() {
   const simular = () => {
     const mesa = 1 + Math.floor(Math.random() * LOCAL.mesas);
     const mezcla = crearMezcla(...(sortear(carretesDe(MENU_BASE, "fusion"), new Set()) as Parameters<typeof crearMezcla>));
-    const extra = alAzar(CARTA.filter((p) => p.cat === "bebidas" && p.precio !== null));
+    const extra = alAzar(CARTA.filter((p) => p.grupo === "Refrescos y cervezas" && !p.agotado));
     hacer.girar(mesa, mezcla);
     hacer.enviarPedido(
       mesa,

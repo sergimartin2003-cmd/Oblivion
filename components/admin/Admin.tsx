@@ -4,7 +4,7 @@ import { ExternalLink, LogOut, Pencil, Plus, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useMenu } from "@/context/MenuProvider";
-import { conMarca, MES } from "@/lib/carta";
+import { conMarca, GRUPOS, MES } from "@/lib/carta";
 import { agrupar, buscar, type Cambio } from "@/lib/menu";
 import type { Menu, Producto, Sabor, Tabaco } from "@/lib/tipos";
 import { llamar } from "./api";
@@ -27,6 +27,7 @@ export function Admin() {
   const { menu, publicar, recargar, adelantar } = useMenu();
   const router = useRouter();
   const [seccion, setSeccion] = useState<Seccion>("sabores");
+  const [busca, setBusca] = useState("");
   const [ficha, setFicha] = useState<Abierta | null>(null);
   const [guardando, setGuardando] = useState(0);
   const [aviso, setAviso] = useState<{ texto: string; mal?: boolean; deshacer?: Cambio } | null>(null);
@@ -69,7 +70,7 @@ export function Admin() {
   };
   const mes = buscar(menu, MES)!;
   const precio = (p: Producto, n: number | null) => mandar({ tipo: "editar", id: p.id, datos: { precio: n } });
-  const filas = (cat: Producto["cat"]) => menu.productos.filter((p) => p.cat === cat).map((p) => <FilaProducto key={p.id} p={p} poner={poner} precio={precio} abrir={() => setFicha({ es: "producto", x: p })} />);
+  const filas = (cat: Producto["cat"], grupo?: string) => menu.productos.filter((p) => p.cat === cat && (!grupo || p.grupo === grupo) && plano(p.nombre).includes(plano(busca.trim()))).map((p) => <FilaProducto key={p.id} p={p} poner={poner} precio={precio} abrir={() => setFicha({ es: "producto", x: p })} />);
 
   return (
     <div className="mx-auto min-h-[100svh] max-w-3xl px-4 pb-32 sm:px-6">
@@ -85,7 +86,7 @@ export function Admin() {
       <div className="sticky top-0 z-20 -mx-4 bg-obsidiana/92 px-4 py-3 backdrop-blur-lg sm:-mx-6 sm:px-6">
         <div role="tablist" aria-label="Partes de la carta" className="sin-barra flex gap-1 overflow-x-auto">
           {SECCIONES.map((s) => (
-            <button key={s.id} type="button" role="tab" aria-selected={seccion === s.id} onClick={() => { setSeccion(s.id); scrollTo({ top: 0 }); }} className="min-h-11 shrink-0 rounded-full border border-linea px-4 text-sm font-semibold text-hueso/80 transition-colors hover:text-hueso aria-selected:border-oro aria-selected:bg-oro aria-selected:text-obsidiana">
+            <button key={s.id} type="button" role="tab" aria-selected={seccion === s.id} onClick={() => { setSeccion(s.id); setBusca(""); scrollTo({ top: 0 }); }} className="min-h-11 shrink-0 rounded-full border border-linea px-4 text-sm font-semibold text-hueso/80 transition-colors hover:text-hueso aria-selected:border-oro aria-selected:bg-oro aria-selected:text-obsidiana">
               {s.nombre}
             </button>
           ))}
@@ -97,8 +98,20 @@ export function Admin() {
         {seccion === "mes" && <ShishaDelMes key={`${mes.nombre}|${mes.desc}|${mes.precio}`} p={mes} mandar={mandar} />}
         {(seccion === "bebidas" || seccion === "comida") && (
           <>
-            <Anadir onClick={() => setFicha({ es: "producto", cat: seccion })}>{seccion === "bebidas" ? "Añadir bebida" : "Añadir comida"}</Anadir>
-            <ul className="mt-2">{filas(seccion)}</ul>
+            <div className="flex flex-wrap gap-2">
+              {seccion === "bebidas" && <Buscador valor={busca} cambiar={setBusca} que="una bebida" />}
+              <Anadir onClick={() => setFicha({ es: "producto", cat: seccion })}>{seccion === "bebidas" ? "Añadir bebida" : "Añadir comida"}</Anadir>
+            </div>
+            {seccion === "comida" && <ul className="mt-2">{filas("comida")}</ul>}
+            {seccion === "bebidas" &&
+              GRUPOS.map((g) => ({ g, suyas: filas("bebidas", g) }))
+                .filter((x) => x.suyas.length)
+                .map(({ g, suyas }) => (
+                  <section key={g} aria-label={g} className="mt-6">
+                    <h2 className="text-sm font-bold text-oro-claro">{g}</h2>
+                    <ul className="mt-1">{suyas}</ul>
+                  </section>
+                ))}
             {!menu.productos.some((p) => p.cat === seccion) && <p className="py-8 text-niebla">No hay nada. Añade lo primero con el botón de arriba.</p>}
           </>
         )}
@@ -148,11 +161,7 @@ function Sabores({ menu, poner, abrir }: { menu: Menu; poner: (s: Sabor, agotado
         ))}
       </div>
       <div className="mt-3 flex flex-wrap gap-2">
-        <label className="relative min-w-52 flex-1">
-          <span className="sr-only">Buscar sabor o marca</span>
-          <Search size={18} aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-niebla" />
-          <input type="search" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder="Busca un sabor o una marca" className="h-12 w-full rounded-2xl border border-linea bg-obsidiana pl-11 pr-4 text-base placeholder:text-niebla/70 focus:border-oro focus:outline-none" />
-        </label>
+        <Buscador valor={busca} cambiar={setBusca} que="un sabor o una marca" />
         <Anadir onClick={() => abrir({ es: "sabor", tabaco })}>Añadir sabor</Anadir>
       </div>
       {grupos.map((g) => (
@@ -173,6 +182,14 @@ function Sabores({ menu, poner, abrir }: { menu: Menu; poner: (s: Sabor, agotado
     </>
   );
 }
+
+const Buscador = ({ valor, cambiar, que }: { valor: string; cambiar: (v: string) => void; que: string }) => (
+  <label className="relative min-w-52 flex-1">
+    <span className="sr-only">Buscar {que}</span>
+    <Search size={18} aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-niebla" />
+    <input type="search" value={valor} onChange={(e) => cambiar(e.target.value)} placeholder={`Busca ${que}`} className="h-12 w-full rounded-2xl border border-linea bg-obsidiana pl-11 pr-4 text-base placeholder:text-niebla/70 focus:border-oro focus:outline-none" />
+  </label>
+);
 
 function FilaProducto({ p, poner, precio, abrir }: { p: Producto; poner: (p: Producto, agotado: boolean) => void; precio: (p: Producto, n: number | null) => void; abrir: () => void }) {
   return (

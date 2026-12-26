@@ -1,5 +1,5 @@
 import { PENDIENTE } from "./pendiente";
-import type { CategoriaId, Producto, Sabor, Tabaco, Vibe } from "./tipos";
+import type { Producto, Sabor, Tabaco, Vibe } from "./tipos";
 
 /**
  * Carta de partida. Lo que se cambia desde /admin se guarda aparte y manda sobre esto (lib/menu.ts),
@@ -11,19 +11,20 @@ export const VISTAS: { id: Vista; nombre: string; frase: string }[] = [
   { id: "todo", nombre: "Toda la carta", frase: "Todo lo que puedes pedir desde la mesa." },
   { id: "shishas", nombre: "Shishas", frase: "Elige rubia o negra y luego el sabor. Si dudas, para eso está la ruleta." },
   { id: "sabores", nombre: "Sabores", frase: "Todos los que hay ahora mismo, separados por tabaco." },
-  { id: "bebidas", nombre: "Bebidas", frase: "Para acompañar el humo." },
-  { id: "comida", nombre: "Comida", frase: "Para picar sin levantarte del sofá." },
+  { id: "bebidas", nombre: "Bebidas", frase: "Cócteles, cubatas, botellas, batidos y refrescos." },
+  { id: "comida", nombre: "Comida", frase: "Para merendar sin levantarte del sofá." },
 ];
 
-const s = (tabaco: Tabaco, marca: string, sabores: [string, ...Vibe[]][]): Sabor[] =>
-  sabores.map(([nombre, ...vibes]) => ({ id: idSabor(tabaco, marca, nombre), nombre, marca, tabaco, vibes }));
-
-const idSabor = (...partes: string[]) =>
+const idDe = (...partes: string[]) =>
   partes.filter(Boolean).join(" ").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
+const s = (tabaco: Tabaco, marca: string, sabores: [string, ...Vibe[]][]): Sabor[] =>
+  sabores.map(([nombre, ...vibes]) => ({ id: idDe(tabaco, marca, nombre), nombre, marca, tabaco, vibes }));
+
+
 /**
- * Rubio: la lista por marcas que pasó el local (26-12-2026), con los nombres como los escribe el bar. No hay más.
- * Negro: los que publica en su web, a falta de su lista propia.
+ * Las dos listas por marcas de la carta del local (etersystem.es/carta/oblivionlounge, 26-12-2026), con los
+ * nombres como los escribe el bar. Solo se han puesto las tildes.
  * Lo que va detrás de cada nombre es cómo es, para el recomendador. Los que no lo dejan claro van sin nada.
  */
 export const SABORES: Sabor[] = [
@@ -42,16 +43,11 @@ export const SABORES: Sabor[] = [
   ...s("rubio", "Forever Gold", [["Monster"], ["Pynkman"]]),
   ...s("rubio", "Mr Shisha", [["Chocolate caramelo", "dulce"]]),
   ...s("rubio", "Overdooz", [["Piña", "frutal"]]),
-  ...s("negro", "", [
-    ["Love 66", "frutal", "fresco"],
-    ["Mi Amor", "dulce", "frutal"],
-    ["Doble Manzana", "intenso"],
-    ["Hawai", "frutal"],
-    ["Menta & Limón", "fresco", "intenso"],
-    ["Bananero", "dulce", "frutal"],
-    ["Lady Killer", "frutal", "fresco"],
-    ["Cítricos Helados", "fresco", "intenso"],
-  ]),
+  ...s("negro", "Dozaj Black", [["Cia"], ["Rgasm"], ["Prime"], ["SOS"]]),
+  ...s("negro", "Revoshi Black", [["Limón", "intenso"], ["Menta", "fresco"], ["Vainilla", "dulce"], ["Cereza y frutas del bosque", "frutal"], ["Melocotón especiado", "frutal", "intenso"]]),
+  ...s("negro", "Darkiside", [["Plátano", "dulce", "frutal"], ["Manzana Verde", "frutal"], ["Frambuesa", "frutal"], ["Coca Cola", "dulce"], ["Frío", "fresco"]]),
+  ...s("negro", "Musthave", [["Pistacho", "dulce"], ["Pistacho con Frambuesa", "dulce", "frutal"], ["Arroz con leche", "dulce"]]),
+  ...s("negro", "Starbuzz Vintage", [["Tiramisú", "dulce"], ["Té indio", "intenso"], ["Fruta de la pasión", "frutal"], ["Lima", "fresco", "intenso"]]),
 ];
 
 /** Cómo se llama en la comanda. Con la marca, porque hay dos mentas distintas */
@@ -71,8 +67,32 @@ export const LIQUIDOS: { id: string; extra: number | null }[] = [
   { id: "Zumo", extra: null },
 ];
 
+/** Con qué se mezclan los cubatas. Si quiere otro refresco, lo escribe */
+export const MEZCLAS = ["Coca-Cola", "Coca-Cola Zero", "Solo"];
+
+/**
+ * Cómo se ordenan las bebidas. Los que van en fichas son listas de nombres sin más explicación:
+ * así caben muchos sin alargar la carta
+ */
+export const FAMILIAS: { nombre: string; ayuda?: string; fichas?: boolean; /** Se sirven con refresco */ mezclar?: boolean; grupos: string[] }[] = [
+  { nombre: "Cócteles", grupos: ["Cócteles"] },
+  { nombre: "Cubatas", ayuda: "Toca uno y dinos con qué lo quieres.", fichas: true, mezclar: true, grupos: ["Ron", "Whisky", "Vodka", "Ginebra"] },
+  { nombre: "Botellas", grupos: ["Botellas"] },
+  { nombre: "Smoothies", fichas: true, grupos: ["Smoothies"] },
+  { nombre: "Batidos", fichas: true, grupos: ["Batidos"] },
+  { nombre: "Refrescos y cervezas", grupos: ["Refrescos y cervezas"] },
+];
+export const GRUPOS = FAMILIAS.flatMap((f) => f.grupos);
+export const esCubata = (grupo?: string) => !!grupo && FAMILIAS.some((f) => f.mezclar && f.grupos.includes(grupo));
+
 /** La shisha del mes también se puede elegir como sabor, por eso su id sale en los dos sitios */
 export const MES = "mezcla-mes";
+
+const FRUTAS = ["Clásico", "Maracuyá", "Mango", "Fresa", "Frutos rojos"];
+const DULCES = ["Chocolate blanco", "Lotus", "Kinder Bueno", "Caramelo salado", "Pistacho"];
+type Bebida = Omit<Producto, "cat" | "grupo">;
+const b = (grupo: string, bebidas: Bebida[]): Producto[] => bebidas.map((x) => ({ ...x, cat: "bebidas", grupo }));
+const lista = (...l: [string, number][]): Bebida[] => l.map(([nombre, precio]) => ({ id: idDe(nombre), nombre, precio }));
 
 export const CARTA: Producto[] = [
   // El local la anuncia sin precio
@@ -88,22 +108,55 @@ export const CARTA: Producto[] = [
   { id: "caz-fusion", cat: "cazoletas", nombre: "Cazoleta de fusión", precio: 7, elegir: "cazoleta", tabaco: "fusion" },
   { id: "caz-negro", cat: "cazoletas", nombre: "Cazoleta de negro", precio: 7, elegir: "cazoleta", tabaco: "negro" },
 
-  { id: "agua", cat: "bebidas", nombre: "Agua mineral 50 cl", desc: "De manantial, embotellada.", precio: 2 },
-  { id: "cola", cat: "bebidas", nombre: "Coca-Cola Original o Zero", desc: "Botellín de cristal de 200 ml.", precio: 2.5, elegir: "variante", variantes: ["Original", "Zero"] },
-  { id: "redbull", cat: "bebidas", nombre: "Red Bull Energy Drink", desc: "Lata de 250 ml, helada.", precio: 3.5 },
-  { id: "mojito-sin", cat: "bebidas", nombre: "Mojito sin alcohol Oblivion", desc: "Cóctel de lima, menta fresca y soda.", precio: 6 },
-  // El bar los sirve (salen en sus fotos, su TikTok y sus reseñas), pero no publica cuáles tiene ni a cuánto
-  { id: "coctel", cat: "bebidas", nombre: "Cóctel", precio: null },
-  { id: "cubata", cat: "bebidas", nombre: "Cubata", precio: null },
-  { id: "batido", cat: "bebidas", nombre: "Batido", precio: null },
+  // Bebidas y comida: la carta del local en etersystem.es/carta/oblivionlounge (26-12-2026)
+  ...b("Cócteles", [
+    { id: "noche-chocolate", nombre: "Noche de chocolate", desc: "Chocolate, licor de naranja y zumo de naranja.", precio: 9, nuevo: true },
+    { id: "licor-blanco", nombre: "Licor Blanco", desc: "Chocolate blanco, Licor 43, nata y lima.", precio: 9, nuevo: true },
+    { id: "porn-star", nombre: "Porn Star", desc: "Puedes acompañarlo de un chupito de champagne.", precio: 10, anadido: "Con chupito de champagne", nuevo: true },
+    { id: "mojito", nombre: "Mojito", precio: 9, variantes: [...FRUTAS, "43 Lima", "Coco"] },
+    { id: "daiquiri", nombre: "Daiquiri", precio: 9, variantes: FRUTAS },
+    { id: "caipirinha", nombre: "Caipirinha", precio: 9, variantes: FRUTAS },
+    { id: "san-francisco", nombre: "San Francisco", precio: 9 },
+    { id: "caipiroska", nombre: "Caipiroska", precio: 9, variantes: FRUTAS },
+    { id: "margarita", nombre: "Margarita", precio: 9, variantes: FRUTAS },
+    { id: "sex-on-the-beach", nombre: "Sex on the Beach", precio: 9 },
+    { id: "pina-colada", nombre: "Piña Colada", precio: 9, variantes: ["Con alcohol", "Sin alcohol"] },
+    // Este sale en su web de reservas (schedulerobl.vercel.app), no en la carta
+    { id: "mojito-sin", nombre: "Mojito sin alcohol Oblivion", desc: "Cóctel de lima, menta fresca y soda.", precio: 6 },
+  ]),
+  ...b("Ron", lista(["Havana 7", 8], ["Brugal", 8], ["Brugal Añejo", 8], ["Barceló", 8], ["Matusalén", 8], ["Cacique", 7.5])),
+  ...b("Whisky", [
+    ...lista(["Red Label", 8], ["Black Label", 8.5], ["Double Black Label", 8.5], ["Ballantines", 6], ["Chivas", 8]),
+    { id: "jack-daniels", nombre: "Jack Daniels", precio: 8, variantes: ["Manzana", "Miel", "Fire"] },
+  ]),
+  ...b("Vodka", lista(["Absolut", 8], ["Belvedere", 10], ["Ciroc", 10])),
+  ...b("Ginebra", lista(["Puerto de Indias", 8], ["Seagrams", 8], ["Nordés", 8], ["Hendricks", 8], ["Brockmans", 8], ["Beefeater", 7.5], ["Bombay", 8], ["Bulldog", 8], ["Tanqueray", 5])),
+  ...b("Botellas", [
+    { id: "botella-basica", nombre: "Botella básica", precio: 70, variantes: ["Barceló", "Ballantines", "Puerto de Indias", "Brugal"], otra: "Otra" },
+    { id: "botella-premium", nombre: "Botella premium", precio: 90, variantes: ["Ciroc", "Belvedere", "Jack Daniel’s"], otra: "Otra" },
+  ]),
+  ...b("Smoothies", lista(["Smoothie maracuyá", 5], ["Smoothie mango", 5], ["Smoothie fresa", 5], ["Smoothie piña coco", 5])),
+  ...b("Batidos", lista(["Batido Lotus", 6], ["Batido pistacho", 6], ["Batido caramelo salado", 6], ["Batido Kinder Bueno", 6], ["Batido fresa", 6], ["Batido Oreo", 6], ["Batido chocolate blanco", 6])),
+  ...b("Refrescos y cervezas", [
+    { id: "limonada", nombre: "Limonada", precio: 4.5, variantes: ["Mango", "Fresa", "Maracuyá", "Frutos rojos", "Coco"], anadido: "Con toque picante" },
+    // El bar no dice qué refrescos ni qué zumos tiene: se puede escribir. Las Coca-Colas salen en su web de reservas
+    { id: "refresco", nombre: "Refresco", precio: 2.7, variantes: ["Coca-Cola", "Coca-Cola Zero"], otra: "Otro" },
+    { id: "agua", nombre: "Agua mineral 50 cl", precio: 2 },
+    { id: "te-frio", nombre: "Té frío", precio: 4, variantes: ["Frambuesa", "Flor de saúco", "Mango", "Verde", "Chai"] },
+    { id: "zumo", nombre: "Zumo", precio: 3, otra: "De qué lo quieres" },
+    { id: "estrella-galicia", nombre: "Estrella Galicia", precio: 2.7 },
+    { id: "voll-damm", nombre: "Voll Damm", precio: 2.5, agotado: true },
+    { id: "desperados", nombre: "Desperados", precio: 3.5 },
+    { id: "corona", nombre: "Corona", precio: 3.5 },
+    { id: "monster", nombre: "Monster", precio: 3, variantes: ["Mango loco", "Verde clásico", "Blanco Zero", "Azul Zero"] },
+    { id: "redbull", nombre: "Red Bull", precio: 3 },
+    { id: "salitos", nombre: "Salitos", precio: 4, variantes: ["Azul", "Rojo"] },
+  ]),
 
-  { id: "gofre", cat: "comida", nombre: "Gofre", precio: null },
-  { id: "tarta", cat: "comida", nombre: "Tarta", precio: null },
-  { id: "tapas", cat: "comida", nombre: "Tapas", precio: null },
+  { id: "tarta", cat: "comida", nombre: "Tarta de queso", precio: 5.5, variantes: DULCES },
+  { id: "gofre", cat: "comida", nombre: "Gofre", precio: 5.5, variantes: DULCES },
 ];
 
 export const NOMBRE_CAZOLETA = "Cambio de cazoleta";
 
 export const producto = (id: string) => CARTA.find((p) => p.id === id)!;
-
-export const CATEGORIAS: Record<CategoriaId, string> = { mezcla: "Shisha del mes", shishas: "Shishas", cazoletas: "Cambio de cazoleta", bebidas: "Bebidas", comida: "Comida" };

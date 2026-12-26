@@ -1,4 +1,4 @@
-import { CARTA, conMarca, MES, SABORES } from "./carta";
+import { CARTA, conMarca, esCubata, GRUPOS, MES, SABORES } from "./carta";
 import type { Linea, Menu, Producto, Sabor, Tabaco, Vibe } from "./tipos";
 
 /** Lo que se guarda en internet: solo lo que cambia respecto a la carta del código */
@@ -19,10 +19,14 @@ export type Cambio =
   | { tipo: "quitar"; id: string }
   | { tipo: "reponer"; id: string };
 
+/** Bebidas y comida abren su ficha solo si hay algo que elegir. Los cubatas siempre: hay que saber con qué */
+const conOpciones = (p: Producto): Producto =>
+  p.cat === "bebidas" || p.cat === "comida" ? { ...p, elegir: p.variantes?.length || p.otra || p.anadido || esCubata(p.grupo) ? "variante" : undefined } : p;
+
 export function componer(g: Guardado): Menu {
   const fuera = new Set(g.quitados);
   const montar = <T extends { id: string }>(l: T[]) => l.filter((x) => !fuera.has(x.id)).map((x) => ({ ...x, ...g.cambios[x.id] }) as T);
-  return { rev: g.rev, productos: montar([...CARTA, ...g.productos]), sabores: montar([...SABORES, ...g.sabores]) };
+  return { rev: g.rev, productos: montar([...CARTA, ...g.productos]).map(conOpciones), sabores: montar([...SABORES, ...g.sabores]) };
 }
 export const MENU_BASE = componer(SIN_CAMBIOS);
 
@@ -101,6 +105,16 @@ function revisar(d: Record<string, unknown>, es: "producto" | "sabor") {
     return r;
   }
   if ("desc" in d) r.desc = texto(d.desc, 160, "La descripción");
+  if ("nuevo" in d) r.nuevo = d.nuevo === true;
+  if ("grupo" in d) {
+    if (!GRUPOS.includes(d.grupo as string)) throw new NoVale("Elige qué tipo de bebida es.");
+    r.grupo = d.grupo as string;
+  }
+  if ("variantes" in d) {
+    const v = (Array.isArray(d.variantes) ? d.variantes : []).map((x) => texto(x, 40, "Cada opción")).filter(Boolean);
+    r.variantes = [...new Set(v)];
+    if (r.variantes.length > 25) throw new NoVale("Como mucho 25 opciones.");
+  }
   if ("tabacos" in d) {
     r.tabacos = varios(d.tabacos, TABACOS_ID);
     if (!r.tabacos.length) throw new NoVale("Elige con qué tabaco se sirve.");
