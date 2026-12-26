@@ -53,7 +53,7 @@ export function saboresPara(m: Menu, t: Producto["tabaco"]): Sabor[] {
 export function agrupar(l: Sabor[], mezclados = false) {
   const grupos = new Map<string, Sabor[]>();
   for (const s of l) {
-    const titulo = s.marca ? (mezclados && s.tabaco === "negro" ? `${s.marca}, negro` : s.marca) : s.tabaco === "negro" ? "Tabaco negro" : "Otros sabores";
+    const titulo = s.marca ? (mezclados && s.tabaco === "negro" ? `${s.marca}, negro` : s.marca) : s.tabaco === "negro" ? "Tabaco negro" : s.id === MES ? "Shisha del mes" : "Otros sabores";
     grupos.set(titulo, [...(grupos.get(titulo) ?? []), s]);
   }
   return [...grupos].map(([titulo, sabores]) => ({ titulo, sabores }));

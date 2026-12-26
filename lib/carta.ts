@@ -22,8 +22,8 @@ const idSabor = (...partes: string[]) =>
   partes.filter(Boolean).join(" ").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
 
 /**
- * Rubio: la lista por marcas que pasó el local (26-12-2026), con los nombres como los escribe el bar, y al final
- * los de su web que no estaban en ella. Negro: los que publica en su web, a falta de su lista propia.
+ * Rubio: la lista por marcas que pasó el local (26-12-2026), con los nombres como los escribe el bar. No hay más.
+ * Negro: los que publica en su web, a falta de su lista propia.
  * Lo que va detrás de cada nombre es cómo es, para el recomendador. Los que no lo dejan claro van sin nada.
  */
 export const SABORES: Sabor[] = [
@@ -42,7 +42,6 @@ export const SABORES: Sabor[] = [
   ...s("rubio", "Forever Gold", [["Monster"], ["Pynkman"]]),
   ...s("rubio", "Mr Shisha", [["Chocolate caramelo", "dulce"]]),
   ...s("rubio", "Overdooz", [["Piña", "frutal"]]),
-  ...s("rubio", "", [["Love 66", "frutal", "fresco"], ["Mi Amor", "dulce", "frutal"], ["Bananero", "dulce", "frutal"], ["Cítricos Helados", "fresco", "intenso"]]),
   ...s("negro", "", [
     ["Love 66", "frutal", "fresco"],
     ["Mi Amor", "dulce", "frutal"],
