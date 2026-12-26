@@ -1,40 +1,64 @@
 "use client";
 import { AnimatePresence, motion, useMotionValue, useSpring } from "framer-motion";
-import { Check, ChevronDown, Flame, MapPin, Minus, Plus } from "lucide-react";
+import { Check, Flame, MapPin, Minus, Plus } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { FotoViva } from "@/components/ui/FotoViva";
 import { TituloHumo } from "@/components/ui/TituloHumo";
 import { useCliente } from "@/context/ClienteProvider";
-import { CARTA, CATEGORIAS, conMarca, producto, RUBIO, SABORES } from "@/lib/carta";
+import { useMenu } from "@/context/MenuProvider";
+import { conMarca, NOMBRE_CAZOLETA, VISTAS, type Vista } from "@/lib/carta";
 import { euros } from "@/lib/formato";
+import { agrupar, buscar, saboresDe } from "@/lib/menu";
 import { PENDIENTE } from "@/lib/pendiente";
-import type { CategoriaId, Producto } from "@/lib/tipos";
-import { Personalizar, type Eleccion } from "./Personalizar";
+import type { Menu, Producto, Sabor, Tabaco } from "@/lib/tipos";
 
 const f = (...n: string[]) => n.map((x) => `/fotos/${x}.webp`);
 /** Fotos que acompañan a cada categoría */
-const AMBIENTE: Record<CategoriaId | "todo", [string[], string[]]> = {
+const AMBIENTE: Record<Vista, [string[], string[]]> = {
   todo: [f("trio", "barra", "tallado"), f("violeta", "chorro", "cazoletas")],
-  mezcla: [f("oro", "trio"), f("violeta", "grabado")],
   shishas: [f("trio", "oro", "tallado"), f("violeta", "grabado")],
-  cazoletas: [f("cazoletas", "oro"), f("tallado", "violeta")],
-  bebidas: [f("barra", "mojito", "duo"), f("chorro", "hielo")],
+  sabores: [f("cazoletas", "oro"), f("tallado", "violeta")],
+  bebidas: [f("barra", "mojito", "duo"), f("chorro", "hielo", "batido")],
+  comida: [f("gofre-caramelo", "tarta"), f("gofre", "shisha-gofre")],
 };
 /** Foto que sigue al cursor al pasar por cada shisha */
-const VISTAZO: Record<string, string> = { "mezcla-mes": "grabado", rubio: "violeta", fusion: "trio", negro: "oro", vip: "tallado", "caz-rubio": "cazoletas", "caz-fusion": "cazoletas", "caz-negro": "cazoletas" };
+const VISTAZO: Record<string, string> = { "mezcla-mes": "grabado", rubio: "violeta", fusion: "trio", negro: "oro", vip: "tallado", cazoletas: "cazoletas" };
 
 const CARGA = { 1: "Intensidad baja", 2: "Intensidad media", 3: "Intensidad alta" } as const;
 
+/** Lo que sale en cada pestaña. En «Toda la carta» van todas, y los sabores al final porque son los que más ocupan */
+const PARTES: { id: Exclude<Vista, "todo"> | "mes"; en: Vista[]; titulo: string }[] = [
+  { id: "mes", en: ["todo", "shishas"], titulo: "Shisha del mes" },
+  { id: "shishas", en: ["todo", "shishas"], titulo: "Shishas" },
+  { id: "bebidas", en: ["todo", "bebidas"], titulo: "Bebidas" },
+  { id: "comida", en: ["todo", "comida"], titulo: "Comida" },
+  { id: "sabores", en: ["todo", "shishas", "sabores"], titulo: "Sabores de shisha" },
+];
+
+/** Las tres cazoletas de cambio salen en una sola fila: el tabaco se elige dentro */
+function filasDe(menu: Menu, parte: (typeof PARTES)[number]["id"]): Producto[] {
+  if (parte === "mes") return menu.productos.filter((p) => p.cat === "mezcla");
+  if (parte !== "shishas") return menu.productos.filter((p) => p.cat === parte);
+  const caz = menu.productos.filter((p) => p.cat === "cazoletas");
+  const hay = caz.filter((p) => !p.agotado);
+  const precios = hay.map((p) => p.precio).filter((n) => n !== null);
+  return [
+    ...menu.productos.filter((p) => p.cat === "shishas"),
+    { ...(hay[0] ?? caz[0]), id: "cazoletas", nombre: NOMBRE_CAZOLETA, desc: "Para alargar la sesión sin cambiar de cachimba.", precio: precios.length ? Math.min(...precios) : null, agotado: !hay.length },
+  ];
+}
+
 export function Carta() {
-  const { anadir, unidades, misPedidos } = useCliente();
-  const [cat, setCat] = useState<CategoriaId | "todo">("todo");
-  const [abierto, setAbierto] = useState<Eleccion | null>(null);
+  const { anadir, unidades, misPedidos, elegir: abrir } = useCliente();
+  const { menu } = useMenu();
+  const [cat, setCat] = useState<Vista>("todo");
+  const [tabaco, setTabaco] = useState<Tabaco>("rubio");
   const pestanas = useRef<HTMLDivElement>(null);
-  const info = CATEGORIAS.find((c) => c.id === cat)!;
-  const grupos = CATEGORIAS.filter((c) => c.id !== "todo" && (cat === "todo" || c.id === cat));
+  const info = VISTAS.find((c) => c.id === cat)!;
+  const partes = PARTES.filter((p) => p.en.includes(cat)).map((p) => ({ ...p, filas: p.id === "sabores" ? [] : filasDe(menu, p.id) }));
   // Mientras no haya nada pedido, el primer botón late para que se vea dónde tocar
-  const pista = unidades || misPedidos.length ? undefined : CARTA.find((p) => (cat === "todo" || p.cat === cat) && !p.agotado)?.id;
+  const pista = unidades || misPedidos.length ? undefined : partes.flatMap((p) => p.filas).find((p) => !p.agotado)?.id;
 
   useEffect(() => {
     const caja = pestanas.current;
@@ -42,7 +66,7 @@ export function Carta() {
     if (caja && b) caja.scrollTo({ left: b.offsetLeft - caja.clientWidth / 2 + b.clientWidth / 2, behavior: "smooth" });
   }, [cat]);
 
-  const cambiarCat = (id: CategoriaId | "todo") => {
+  const cambiarCat = (id: Vista) => {
     setCat(id);
     // Con la lista a medias, vuelve al principio de la categoría nueva
     const arriba = document.getElementById("panel-carta")?.getBoundingClientRect().top ?? 0;
@@ -50,8 +74,11 @@ export function Carta() {
   };
 
   const elegir = (p: Producto) => {
-    if (p.elegir) setAbierto({ producto: p });
-    else anadir({ productoId: p.id, nombre: p.nombre, precio: p.precio, cat: p.cat, opciones: [] });
+    // La fila de la cazoleta es un resumen: se abre con la primera que quede
+    if (p.id === "cazoletas") abrir({ producto: menu.productos.find((x) => x.cat === "cazoletas" && !x.agotado)! });
+    else if (p.elegir) abrir({ producto: p });
+    else anadir({ productoId: p.id, nombre: p.nombre, precio: p.precio, cat: p.cat, opciones: p.cat === "mezcla" && p.nombre !== "Shisha del mes" ? ["Shisha del mes"] : [], usa: [p.id] });
+    if (p.tabaco === "rubio" || p.tabaco === "negro") setTabaco(p.tabaco);
   };
 
   return (
@@ -63,7 +90,7 @@ export function Carta() {
 
       <div className="sticky top-[4.6rem] z-30 mt-6 sm:top-[5.6rem] sm:mt-8">
         <div ref={pestanas} className="sin-barra relative mx-auto flex max-w-[88rem] gap-1 overflow-x-auto px-5 py-1 sm:px-10" role="tablist" aria-label="Categorías de la carta">
-          {CATEGORIAS.map((c) => (
+          {VISTAS.map((c) => (
             <button
               key={c.id}
               type="button"
@@ -100,11 +127,10 @@ export function Carta() {
                 <FotoViva fotos={AMBIENTE[cat][1]} alt="" sizes="(min-width: 1024px) 20vw, 45vw" desfase={1700} className="mt-6 aspect-[4/5] rounded-2xl sm:mt-10 sm:aspect-[2/3]" />
               </div>
               <div className="space-y-10">
-                {grupos.map((g) => (
-                  <section key={g.id} aria-label={g.nombre}>
-                    {cat === "todo" && <h3 className="border-b border-oro/40 pb-3 text-lg font-bold text-oro-claro">{g.nombre}</h3>}
-                    <Filas lista={CARTA.filter((p) => p.cat === g.id)} pista={pista} elegir={elegir} />
-                    {g.id === "shishas" && <Sabores desplegada={cat === "shishas"} pedir={(sabor) => setAbierto({ producto: producto("rubio"), sabor })} />}
+                {partes.map((p) => (
+                  <section key={p.id} aria-label={p.titulo}>
+                    {partes.length > 1 && <h3 className="border-b border-oro/40 pb-3 text-lg font-bold text-oro-claro">{p.titulo}</h3>}
+                    {p.id === "sabores" ? <Sabores tabaco={tabaco} cambiar={setTabaco} /> : <Filas lista={p.filas} pista={pista} elegir={elegir} />}
                   </section>
                 ))}
               </div>
@@ -112,51 +138,48 @@ export function Carta() {
           </motion.div>
         </AnimatePresence>
       </div>
-      <Personalizar eleccion={abierto} cerrar={() => setAbierto(null)} />
     </section>
   );
 }
 
-const TOTAL_RUBIO = RUBIO.reduce((s, g) => s + g.sabores.length, 0);
+const NOMBRES = { rubio: "Cachimba rubia", negro: "Cachimba negra" } as const;
 
-/** Todos los sabores. Los de rubio se piden tocándolos; en la carta completa van plegados para no alejar el resto */
-function Sabores({ desplegada, pedir }: { desplegada: boolean; pedir: (sabor: string) => void }) {
-  const [abierta, setAbierta] = useState(desplegada);
+/** Todos los sabores que quedan, separados por tabaco. Se piden tocándolos */
+function Sabores({ tabaco, cambiar }: { tabaco: Tabaco; cambiar: (t: Tabaco) => void }) {
+  const { elegir } = useCliente();
+  const { menu } = useMenu();
+  const lista = saboresDe(menu, tabaco);
+  const grupos = agrupar(lista);
+  const shisha = buscar(menu, tabaco);
+  const pedir = shisha && !shisha.agotado ? (s: Sabor) => elegir({ producto: shisha, sabor: s.id }) : null;
   return (
-    <div className="pt-7">
-      <button
-        type="button"
-        aria-expanded={abierta}
-        aria-controls="sabores-rubio"
-        onClick={() => setAbierta(!abierta)}
-        className="flex min-h-14 w-full items-center justify-between gap-4 rounded-2xl border border-oro/50 px-5 py-3 text-left transition-colors hover:border-oro hover:bg-oro/10"
-      >
-        <span>
-          <span className="block font-bold text-oro-claro">Los {TOTAL_RUBIO} sabores de tabaco rubio</span>
-          <span className="mt-0.5 block text-sm text-niebla">Toca uno y pídelo en shisha, {euros(producto("rubio").precio)}</span>
-        </span>
-        <ChevronDown size={22} aria-hidden className={`shrink-0 text-oro-claro transition-transform duration-300 ${abierta ? "rotate-180" : ""}`} />
-      </button>
-      {abierta && (
-        <dl id="sabores-rubio" className="mt-2">
-          {RUBIO.map(({ marca, sabores }) => (
-            <div key={marca} className="border-b border-linea py-4 sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-4">
-              <dt className="titular text-xl leading-tight text-hueso sm:pt-2.5">{marca || "Otros sabores"}</dt>
-              <dd className="mt-3 flex flex-wrap gap-2 sm:mt-0">
-                {sabores.map((s) => (
-                  <button key={s} type="button" aria-label={`Pedir shisha de ${conMarca(s, marca)}`} onClick={() => pedir(conMarca(s, marca))} className="min-h-11 rounded-full border border-linea px-4 text-left text-sm font-semibold text-hueso/85 transition-colors hover:border-oro hover:bg-oro/12 hover:text-hueso">
-                    {s}
-                  </button>
-                ))}
-              </dd>
-            </div>
-          ))}
-        </dl>
-      )}
-      <p className="mt-7 text-sm font-semibold">Sabores de fusión y negro</p>
-      <ul className="mt-3 flex flex-wrap gap-2">
-        {SABORES.map((x) => <li key={x} className="rounded-full bg-white/6 px-3.5 py-1.5 text-sm text-hueso/85">{x}</li>)}
-      </ul>
+    <div className="pt-5">
+      <div role="group" aria-label="Tipo de tabaco" className="grid grid-cols-2 gap-1 rounded-2xl border border-oro/40 bg-carbon/70 p-1">
+        {(["rubio", "negro"] as const).map((t) => (
+          <button key={t} type="button" aria-pressed={tabaco === t} onClick={() => cambiar(t)} className="relative min-h-14 rounded-xl px-2 text-hueso/80 transition-colors hover:text-hueso aria-pressed:text-obsidiana">
+            {tabaco === t && <motion.span layoutId="tabaco-lista" className="absolute inset-0 rounded-xl bg-oro" transition={{ type: "spring", stiffness: 380, damping: 34 }} />}
+            <span className="relative block font-bold">{NOMBRES[t]}</span>
+            <span className="relative block text-xs font-medium tabular-nums opacity-80">{saboresDe(menu, t).length} sabores</span>
+          </button>
+        ))}
+      </div>
+      <p className="mt-4 text-sm text-niebla" aria-live="polite">
+        {!lista.length ? "Ahora mismo no queda ninguno." : pedir ? `Toca un sabor y pídelo en ${NOMBRES[tabaco].toLowerCase()}${shisha!.precio === null ? "" : `, ${euros(shisha!.precio)}`}.` : `La ${NOMBRES[tabaco].toLowerCase()} está agotada ahora mismo.`}
+      </p>
+      <dl className="mt-1">
+        {grupos.map((g) => (
+          <div key={g.titulo} className={`border-b border-linea py-4 last:border-0 ${grupos.length > 1 ? "sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-4" : ""}`}>
+            <dt className={grupos.length > 1 ? "titular text-xl leading-tight text-hueso sm:pt-2.5" : "sr-only"}>{g.titulo}</dt>
+            <dd className={`flex flex-wrap gap-2 ${grupos.length > 1 ? "mt-3 sm:mt-0" : ""}`}>
+              {g.sabores.map((s) => (
+                <button key={s.id} type="button" disabled={!pedir} aria-label={`Pedir ${NOMBRES[tabaco].toLowerCase()} de ${conMarca(s)}`} onClick={() => pedir?.(s)} className="min-h-11 rounded-full border border-linea px-4 py-2 text-left text-sm font-semibold text-hueso/85 transition-colors enabled:hover:border-oro enabled:hover:bg-oro/12 enabled:hover:text-hueso">
+                  {s.nombre}
+                </button>
+              ))}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </div>
   );
 }
@@ -266,19 +289,19 @@ function Fila({ p, i, pista, elegir }: Ficha) {
 }
 
 function Detalle({ p, className }: { p: Producto; className: string }) {
-  if (p.desc === undefined) return null;
-  return <p className={`text-sm leading-relaxed text-niebla ${className}`}>{p.desc ?? <>Qué lleva: <span className="text-oro-claro">{PENDIENTE}</span></>}</p>;
+  return p.desc ? <p className={`text-sm leading-relaxed text-niebla ${className}`}>{p.desc}</p> : null;
 }
 
 function Precio({ p, className = "" }: { p: Producto; className?: string }) {
+  if (p.agotado) return <span className={`shrink-0 font-bold text-niebla ${className}`}>Agotado</span>;
   if (p.precio === null) return <span className="text-sm leading-snug text-niebla">Precio: <span className="font-semibold text-oro-claro">{PENDIENTE}</span></span>;
-  return <span className={`shrink-0 font-bold tabular-nums ${className}`}>{p.agotado ? "Agotada" : euros(p.precio)}</span>;
+  return <span className={`shrink-0 font-bold tabular-nums ${className}`}>{p.id === "cazoletas" && <span className="text-sm font-medium text-niebla">Desde </span>}{euros(p.precio)}</span>;
 }
 
 /** Botón de pedir. Al añadir algo se convierte en contador, y toda la ficha sirve para tocar */
 function Pedir({ p, pista, elegir, className = "" }: { p: Producto; pista: boolean; elegir: (p: Producto) => void; className?: string }) {
   const { lineas, cantidad } = useCliente();
-  const suyas = lineas.filter((l) => l.productoId === p.id);
+  const suyas = lineas.filter((l) => (p.id === "cazoletas" ? l.cat === "cazoletas" : l.productoId === p.id));
   const total = suyas.reduce((s, l) => s + l.cantidad, 0);
   const ultima = suyas.at(-1);
   const signo = "grid size-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-obsidiana/15";

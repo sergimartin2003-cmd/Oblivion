@@ -1,12 +1,19 @@
+"use client";
 import Image from "next/image";
 import { Cinta } from "@/components/ui/Cinta";
-import { BASES, FINALES } from "@/lib/ruleta";
+import { useMenu } from "@/context/MenuProvider";
+import { saboresDe } from "@/lib/menu";
+import type { Sabor } from "@/lib/tipos";
 
 const FOTOS = ["violeta", "hielo", "oro", "cazoletas", "tallado", "duo", "batido-macro", "trio"];
 
-/** Los sabores de la ruleta pasando de largo, con fotos entre medias */
+/** Unos cuantos repartidos por toda la lista, para que se vea la variedad */
+const repartidos = (l: Sabor[], n: number) => (l.length <= n ? l : Array.from({ length: n }, (_, i) => l[Math.floor((i * l.length) / n)]));
+
+/** Sabores de la carta pasando de largo, con fotos entre medias: arriba rubios y abajo negros */
 export function Sabores() {
-  const filas = [BASES.slice(0, 5), [...BASES.slice(5), ...FINALES]];
+  const { menu } = useMenu();
+  const filas = [repartidos(saboresDe(menu, "rubio"), 9), repartidos(saboresDe(menu, "negro"), 8)].filter((f) => f.length);
   return (
     <div className="relative z-10 -mt-6 space-y-2 overflow-hidden pb-6 md:space-y-4" aria-hidden>
       {filas.map((fila, f) => (

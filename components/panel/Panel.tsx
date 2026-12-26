@@ -9,7 +9,8 @@ import { AVISO, euros, faltaPrecio, reloj, totalPedido } from "@/lib/formato";
 import { useAhora } from "@/lib/ganchos";
 import { LOCAL } from "@/lib/local";
 import { PENDIENTE } from "@/lib/pendiente";
-import { alAzar, crearMezcla, sortear } from "@/lib/ruleta";
+import { MENU_BASE } from "@/lib/menu";
+import { alAzar, carretesDe, crearMezcla, sortear } from "@/lib/ruleta";
 import { activarAudio, timbrePedido, timbreUrgente, vibrar } from "@/lib/sonido";
 import type { Aviso, Pedido, TipoAviso } from "@/lib/tipos";
 import { uid } from "@/lib/formato";
@@ -73,8 +74,8 @@ export function Panel() {
 
   const simular = () => {
     const mesa = 1 + Math.floor(Math.random() * LOCAL.mesas);
-    const mezcla = crearMezcla(...(sortear(new Set()) as Parameters<typeof crearMezcla>));
-    const extra = alAzar(CARTA.filter((p) => p.cat === "bebidas"));
+    const mezcla = crearMezcla(...(sortear(carretesDe(MENU_BASE, "fusion"), new Set()) as Parameters<typeof crearMezcla>));
+    const extra = alAzar(CARTA.filter((p) => p.cat === "bebidas" && p.precio !== null));
     hacer.girar(mesa, mezcla);
     hacer.enviarPedido(
       mesa,

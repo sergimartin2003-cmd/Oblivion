@@ -2,10 +2,18 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { LOCAL } from "@/lib/local";
 import { totalLineas, uid } from "@/lib/formato";
-import type { Linea, Pedido } from "@/lib/tipos";
+import { ponerAlDia } from "@/lib/menu";
+import type { Linea, Pedido, Producto } from "@/lib/tipos";
 import { useBar } from "./BarProvider";
+import { useMenu } from "./MenuProvider";
 
 const CLAVE = "oblivion:cliente:v3";
+
+/** Lo que se va a pedir. Con sabor si lo ha tocado en la lista de la carta */
+export interface Eleccion {
+  producto: Producto;
+  sabor?: string;
+}
 
 interface Valor {
   mesa: number | null;
@@ -18,6 +26,12 @@ interface Valor {
   carrito: boolean;
   selector: boolean;
   aviso: string | null;
+  /** Ficha abierta para elegir sabor y demás */
+  eleccion: Eleccion | null;
+  elegir: (e: Eleccion | null) => void;
+  /** Ya se le ha preguntado por el cambio de cazoleta: no se vuelve a preguntar */
+  cazoletaVista: boolean;
+  verCazoleta: () => void;
   abrirCarrito: (v: boolean) => void;
   /** Pide la mesa y, cuando la confirma, ejecuta lo que estaba pendiente */
   pedirMesa: (despues?: (mesa: number) => void) => void;
@@ -31,14 +45,18 @@ interface Valor {
 }
 
 const Ctx = createContext<Valor | null>(null);
-const firma = (l: Pick<Linea, "productoId" | "nombre" | "opciones" | "precio">) =>
-  [l.productoId, l.nombre, l.precio, ...l.opciones].join("|");
+const firma = (l: Pick<Linea, "productoId" | "nombre" | "opciones">) => [l.productoId, l.nombre, ...l.opciones].join("|");
 
 export function ClienteProvider({ children }: { children: ReactNode }) {
   const { estado } = useBar();
   const [mesa, setMesa] = useState<number | null>(null);
   const [confirmada, setConfirmada] = useState(false);
-  const [lineas, setLineas] = useState<Linea[]>([]);
+  const [guardadas, setLineas] = useState<Linea[]>([]);
+  // Si el bar cambia un precio o se agota algo, el pedido que está a medias se entera
+  const { menu } = useMenu();
+  const lineas = useMemo(() => guardadas.map((l) => ponerAlDia(l, menu)), [guardadas, menu]);
+  const [eleccion, elegir] = useState<Eleccion | null>(null);
+  const [cazoletaVista, setCazoletaVista] = useState(false);
   const [carrito, setCarrito] = useState(false);
   const [selector, setSelector] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
@@ -48,7 +66,7 @@ export function ClienteProvider({ children }: { children: ReactNode }) {
 
   // sessionStorage: cada pestaña es un cliente distinto, así se prueban varias mesas a la vez
   useEffect(() => {
-    let guardado: { mesa: number | null; confirmada: boolean; lineas: Linea[] } = { mesa: null, confirmada: false, lineas: [] };
+    let guardado: { mesa: number | null; confirmada: boolean; lineas: Linea[]; cazoletaVista?: boolean } = { mesa: null, confirmada: false, lineas: [] };
     try {
       guardado = { ...guardado, ...JSON.parse(sessionStorage.getItem(CLAVE) ?? "{}") };
     } catch {
@@ -59,17 +77,18 @@ export function ClienteProvider({ children }: { children: ReactNode }) {
     setMesa(deUrl ?? guardado.mesa);
     setConfirmada(guardado.confirmada && (!deUrl || deUrl === guardado.mesa));
     setLineas(guardado.lineas);
+    setCazoletaVista(!!guardado.cazoletaVista);
     setCargado(true);
   }, []);
 
   useEffect(() => {
     if (!cargado) return;
     try {
-      sessionStorage.setItem(CLAVE, JSON.stringify({ mesa, confirmada, lineas }));
+      sessionStorage.setItem(CLAVE, JSON.stringify({ mesa, confirmada, lineas: guardadas, cazoletaVista }));
     } catch {
       /* modo privado */
     }
-  }, [mesa, confirmada, lineas, cargado]);
+  }, [mesa, confirmada, guardadas, cazoletaVista, cargado]);
 
   const decir = useCallback((t: string) => {
     setAviso(t);
@@ -85,6 +104,10 @@ export function ClienteProvider({ children }: { children: ReactNode }) {
       carrito,
       selector,
       aviso,
+      eleccion,
+      elegir,
+      cazoletaVista,
+      verCazoleta: () => setCazoletaVista(true),
       decir,
       unidades: lineas.reduce((s, l) => s + l.cantidad, 0),
       subtotal: totalLineas(lineas),
@@ -120,7 +143,7 @@ export function ClienteProvider({ children }: { children: ReactNode }) {
       anotar: (id, nota) => setLineas((prev) => prev.map((x) => (x.id === id ? { ...x, nota } : x))),
       vaciar: () => setLineas([]),
     }),
-    [mesa, confirmada, lineas, carrito, selector, aviso, estado.pedidos, decir],
+    [mesa, confirmada, lineas, carrito, selector, aviso, eleccion, cazoletaVista, estado.pedidos, decir],
   );
   return <Ctx.Provider value={valor}>{children}</Ctx.Provider>;
 }

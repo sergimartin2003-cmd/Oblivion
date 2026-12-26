@@ -4,8 +4,8 @@ import { LOCAL } from "@/lib/local";
 import { useCliente } from "@/context/ClienteProvider";
 
 const ENLACES = [
+  ["Carta", "#carta"],
   ["Ruleta", "#ruleta"],
-  ["Pedir", "#carta"],
   ["Reservados", "#reservados"],
   ["El local", "#local"],
 ];

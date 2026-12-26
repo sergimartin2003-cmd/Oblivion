@@ -1,23 +1,29 @@
 "use client";
 import { animate, AnimatePresence, motion, useInView, useMotionValue, type AnimationPlaybackControls } from "framer-motion";
 import { Dices, RotateCcw } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Boton } from "@/components/ui/Boton";
 import { FotoViva } from "@/components/ui/FotoViva";
 import { TituloHumo } from "@/components/ui/TituloHumo";
 import { useBar } from "@/context/BarProvider";
 import { useCliente } from "@/context/ClienteProvider";
+import { useMenu } from "@/context/MenuProvider";
 import { euros } from "@/lib/formato";
-import { PENDIENTE } from "@/lib/pendiente";
-import { alAzar, CARRETES, crearMezcla, filtrar, sortear, TABACOS, VIBES, type Ingrediente, type Tabaco, type Vibe } from "@/lib/ruleta";
+import { buscar } from "@/lib/menu";
+import { alAzar, carretesDe, crearMezcla, filtrar, perfil, sePuedeGirar, sortear, TITULOS, VIBES, type Ingrediente } from "@/lib/ruleta";
 import { acorde, clicCarrete, topeCarrete, vibrar } from "@/lib/sonido";
-import type { Mezcla } from "@/lib/tipos";
+import type { Mezcla, Vibe } from "@/lib/tipos";
 import { CARAS, Carrete, PASO } from "./Carrete";
 import { Chispas } from "./Chispas";
 import { Humo } from "./Humo";
 import { useCalma } from "@/lib/ganchos";
 
-const INICIO = CARRETES.map((c) => Array.from({ length: CARAS }, (_, i) => c.lista[i % c.lista.length].nombre));
+/** Caras de salida: siempre las mismas para que coincidan con el servidor, y repartidas por toda la lista */
+const alPrincipio = (carretes: Ingrediente[][]) =>
+  carretes.map((l, r) => {
+    const salto = [5, 7, 3, 1].find((n) => l.length % n) ?? 1;
+    return Array.from({ length: CARAS }, (_, i) => (l.length ? l[(i * salto + r * 2) % l.length].corto : ""));
+  });
 const distancia = (a: number, b: number) => Math.min((a - b + CARAS) % CARAS, (b - a + CARAS) % CARAS);
 
 /** Reparte nombres por el cilindro sin tocar las caras que se ven ahora mismo */
@@ -28,8 +34,8 @@ function repartir(actual: string[], posicion: number, destino: number, elegido: 
     if (i === destino || distancia(i, posicion) <= 2) return;
     // Que no se vea el mismo nombre dos veces seguidas ni a los dos lados del ganador
     const cerca = [i - 2, i - 1, i + 1, i + 2].map((k) => caras[(k + CARAS) % CARAS]);
-    const libres = fuente.filter((g) => !cerca.includes(g.nombre));
-    caras[i] = alAzar(libres.length ? libres : fuente).nombre;
+    const libres = fuente.filter((g) => !cerca.includes(g.corto));
+    caras[i] = alAzar(libres.length ? libres : fuente).corto;
   });
   return caras;
 }
@@ -39,17 +45,27 @@ interface Resultado {
   mezcla: Mezcla;
 }
 
+const TABACOS = ["rubio", "fusion", "negro"];
+
 export function Ruleta() {
   const { hacer } = useBar();
   const { mesa, anadir, pedirMesa, abrirCarrito } = useCliente();
   const calma = useCalma();
+  const { menu } = useMenu();
+
+  // Rubia, fusión o negra: decide qué sabores entran. Si la elegida se agota, pasa a la siguiente que quede
+  const shishas = TABACOS.flatMap((id) => buscar(menu, id) ?? []);
+  const [tabacoId, setTabacoId] = useState("rubio");
+  const shisha = shishas.find((p) => p.id === tabacoId && !p.agotado) ?? shishas.find((p) => !p.agotado) ?? null;
+  const tabaco = shisha?.tabaco ?? "rubio";
+  const carretes = useMemo(() => carretesDe(menu, tabaco), [menu, tabaco]);
+  const hayDos = sePuedeGirar(carretes);
 
   const [vibes, setVibes] = useState<ReadonlySet<Vibe>>(new Set());
-  const [caras, setCaras] = useState(INICIO);
+  const [caras, setCaras] = useState(() => alPrincipio(carretes));
   const [girando, setGirando] = useState([false, false, false]);
   const [posicion, setPosicion] = useState([0, 0, 0]);
   const [resultado, setResultado] = useState<Resultado | null>(null);
-  const [tabaco, setTabaco] = useState<Tabaco>("Rubio");
   const [bocanada, setBocanada] = useState(0);
   const a0 = useMotionValue(0);
   const a1 = useMotionValue(0);
@@ -63,6 +79,15 @@ export function Ruleta() {
   const estrenada = useRef(false);
 
   useEffect(() => () => activos.current.forEach((c) => c.stop()), []);
+
+  // Al cambiar de tabaco, o si el bar quita un sabor, los carretes se rehacen y se retira lo que ya no vale
+  const antes = useRef(carretes);
+  useEffect(() => {
+    if (ocupada || antes.current === carretes) return;
+    antes.current = carretes;
+    setCaras(alPrincipio(carretes));
+    setResultado((r) => (r && r.ingredientes.every((g, i) => carretes[i].some((h) => h.id === g.id && h.nombre === g.nombre)) ? r : null));
+  }, [carretes, ocupada]);
 
   // Hasta la primera tirada los carretes van pasando solos, para que se vea que giran
   useEffect(() => {
@@ -85,17 +110,16 @@ export function Ruleta() {
   };
 
   const girar = async () => {
-    if (ocupada) return;
-    const grupos = CARRETES.map((c) => filtrar(c.lista, vibes));
-    let ingredientes = sortear(vibes);
-    if (resultado && ingredientes.every((g, i) => g === resultado.ingredientes[i])) ingredientes = sortear(vibes);
+    if (ocupada || !shisha || !hayDos) return;
+    const grupos = carretes.map((c) => filtrar(c, vibes));
+    const ingredientes = sortear(carretes, vibes);
 
     estrenada.current = true;
     activos.current.forEach((c) => c.stop());
     // Cara que está delante ahora mismo, aunque el carrete venga girando solo
     const delante = angulos.map((mv) => ((Math.round(-mv.get() / PASO) % CARAS) + CARAS) % CARAS);
     const destinos = delante.map((p) => (p + CARAS / 2) % CARAS);
-    setCaras((prev) => prev.map((c, r) => repartir(c, delante[r], destinos[r], ingredientes[r].nombre, grupos[r], CARRETES[r].lista)));
+    setCaras((prev) => prev.map((c, r) => repartir(c, delante[r], destinos[r], ingredientes[r].corto, grupos[r], carretes[r])));
     setResultado(null);
     setGirando([true, true, true]);
     vibrar(12);
@@ -127,7 +151,6 @@ export function Ruleta() {
     const mezcla = crearMezcla(b, t, f);
     setPosicion(destinos);
     setResultado({ ingredientes, mezcla });
-    setTabaco(vibes.has("intenso") ? "Negro" : "Rubio");
     setBocanada((n) => n + 1);
     acorde();
     hacer.girar(mesa, mezcla);
@@ -142,18 +165,19 @@ export function Ruleta() {
   };
 
   const pedir = () => {
-    if (!resultado) return;
-    const { mezcla } = resultado;
+    if (!resultado || !shisha) return;
+    const { mezcla, ingredientes } = resultado;
     const liquido = mezcla.final === "Extra Hielo" ? "Hielo extra" : "Agua";
     const meter = () => {
       anadir({
         productoId: "mezcla",
         nombre: mezcla.nombre,
-        precio: TABACOS.find((t) => t.id === tabaco)!.precio,
+        precio: shisha.precio,
         cat: "shishas",
-        opciones: [`Tabaco ${tabaco.toLowerCase()}`, "Kaloud", liquido, "1 boquilla"],
+        opciones: [`Tabaco ${tabaco === "fusion" ? "fusión" : tabaco}`, "Kaloud", liquido, "1 boquilla"],
         mezcla,
         nota: `Mezcla: ${mezcla.base} + ${mezcla.toque} + ${mezcla.final}`,
+        usa: [shisha.id, ...ingredientes.flatMap((g) => g.id ?? [])],
       });
       abrirCarrito(true);
     };
@@ -162,7 +186,7 @@ export function Ruleta() {
   };
 
   const origen = useCallback((w: number, h: number): [number, number] => [w / 2, h * 0.42], []);
-  const { precio, intensidad } = TABACOS.find((t) => t.id === tabaco)!;
+  const niveles = resultado && perfil(resultado.ingredientes);
 
   return (
     <section id="ruleta" className="relative scroll-mt-0 overflow-hidden pb-20 pt-24 md:pb-32 md:pt-36">
@@ -178,7 +202,23 @@ export function Ruleta() {
             ¿No sabes qué cachimba pedir? Di qué te apetece, gira y en barra te montan justo lo que salga.
           </p>
 
-          <div className="mt-6 grid grid-cols-2 sm:mt-8 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Qué te apetece">
+          <div className="mt-6 grid grid-cols-3 gap-2 sm:mt-8" role="group" aria-label="Tipo de cachimba">
+            {shishas.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                aria-pressed={shisha?.id === p.id}
+                disabled={ocupada || p.agotado}
+                onClick={() => setTabacoId(p.id)}
+                className="min-h-14 rounded-2xl border border-linea bg-carbon/70 px-2 py-2.5 text-center text-hueso/85 transition-colors hover:border-oro/50 disabled:opacity-60 aria-pressed:border-oro aria-pressed:bg-oro aria-pressed:text-obsidiana"
+              >
+                <span className="block text-sm font-bold leading-tight">{p.nombre}</span>
+                <span className="mt-0.5 block text-xs tabular-nums opacity-80">{p.agotado ? "Agotada" : p.precio === null ? "" : euros(p.precio)}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="mt-3 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="group" aria-label="Qué te apetece">
             {VIBES.map((v) => {
               const on = v.id === "caos" ? vibes.size === 0 : vibes.has(v.id);
               return (
@@ -201,22 +241,22 @@ export function Ruleta() {
 
           <div ref={zona} data-gira={ocupada} className="marco-vivo relative mt-4 rounded-[1.75rem] sm:mt-6 border border-oro/35 bg-carbon/93 p-3 shadow-[0_40px_90px_-30px_rgb(0_0_0/0.9)] sm:p-5">
             <div className="grid grid-cols-3 pb-2 text-center text-xs font-semibold text-niebla" aria-hidden>
-              {CARRETES.map((c) => (
-                <span key={c.id}>{c.titulo}</span>
+              {TITULOS.map((t) => (
+                <span key={t}>{t}</span>
               ))}
             </div>
             <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(to_bottom,#050506,#17171c_50%,#050506)] shadow-[inset_0_0_0_1px_rgb(255_255_255/0.05)]" aria-hidden>
               <div className="flex divide-x divide-white/8">
-                {CARRETES.map((c, r) => (
-                  <Carrete key={c.id} caras={caras[r]} angulo={angulos[r]} girando={girando[r]} elegida={resultado ? posicion[r] : null} />
+                {TITULOS.map((t, r) => (
+                  <Carrete key={t} caras={caras[r]} angulo={angulos[r]} girando={girando[r]} elegida={resultado ? posicion[r] : null} />
                 ))}
               </div>
               <div className="pointer-events-none absolute inset-x-0 top-1/2 h-[74px] -translate-y-1/2 border-y border-oro/60 bg-oro/[0.06]" />
             </div>
 
-            <Boton onClick={girar} disabled={ocupada} iman={false} className="mt-4 w-full text-base">
+            <Boton onClick={girar} disabled={ocupada || !shisha || !hayDos} iman={false} className="mt-4 w-full text-base">
               {resultado ? <RotateCcw size={18} aria-hidden /> : <Dices size={18} aria-hidden />}
-              {ocupada ? "Mezclando…" : resultado ? "Volver a girar" : "Mezclar destino"}
+              {ocupada ? "Mezclando…" : !shisha || !hayDos ? "Ahora mismo no quedan sabores" : resultado ? "Volver a girar" : "Mezclar destino"}
             </Boton>
             <Humo origen={origen} bocanada={bocanada} cantidad={0} className="rounded-[1.75rem]" />
 
@@ -224,7 +264,7 @@ export function Ruleta() {
 
             <div aria-live="polite">
               <AnimatePresence initial={false}>
-                {resultado && (
+                {resultado && niveles && shisha && (
                   <motion.div
                     key="resultado"
                     initial={{ height: 0, opacity: 0 }}
@@ -247,27 +287,15 @@ export function Ruleta() {
                       </p>
 
                       <dl className="mt-6 space-y-3">
-                        <Perfil nombre="Dulzor" />
-                        <Perfil nombre="Frescor" />
-                        <Perfil nombre="Intensidad" valor={intensidad} />
+                        <Perfil nombre="Dulzor" valor={niveles.dulzor} color="bg-oro" />
+                        <Perfil nombre="Frescor" valor={niveles.frescor} color="bg-led" />
+                        <Perfil nombre="Intensidad" valor={FUERZA[shisha.intensidad ?? 1]} color="bg-brasa" />
                       </dl>
-
-                      <fieldset className="mt-6">
-                        <legend className="mb-2 text-sm font-semibold">Tabaco</legend>
-                        <div className="grid grid-cols-3 gap-2">
-                          {TABACOS.map((t) => (
-                            <label key={t.id} className="flex min-h-12 flex-col items-center justify-center rounded-xl border border-linea text-sm text-niebla transition-colors has-checked:border-oro has-checked:bg-oro/12 has-checked:text-hueso has-focus-visible:outline-2 has-focus-visible:outline-oro-claro">
-                              <input type="radio" name="tabaco" className="sr-only" checked={tabaco === t.id} onChange={() => setTabaco(t.id)} />
-                              <span className="font-semibold">{t.id}</span>
-                              <span className="text-xs tabular-nums">{euros(t.precio)}</span>
-                            </label>
-                          ))}
-                        </div>
-                      </fieldset>
+                      <p className="mt-3 text-xs text-niebla">Dulzor y frescor son orientativos.</p>
 
                       <Boton onClick={pedir} iman={false} className="mt-6 w-full px-3 text-sm sm:text-[15px]">
                         Pedir esta mezcla a mi mesa
-                        <span className="tabular-nums opacity-75">{euros(precio)}</span>
+                        <span className="tabular-nums opacity-75">{euros(shisha.precio)}</span>
                       </Boton>
                     </div>
                   </motion.div>
@@ -281,24 +309,19 @@ export function Ruleta() {
   );
 }
 
-const NIVEL = { Baja: 0.33, Media: 0.66, Alta: 1 };
+/** La intensidad sale del tabaco elegido */
+const FUERZA = { 1: 33, 2: 66, 3: 100 };
+const enPalabras = (n: number, fin = "o") => (n < 36 ? "Baj" : n < 67 ? "Medi" : "Alt") + fin;
 
-/** La intensidad sale del tabaco elegido. Dulzor y frescor los tiene que dar el bar para cada sabor */
-function Perfil({ nombre, valor }: { nombre: string; valor?: keyof typeof NIVEL }) {
+function Perfil({ nombre, valor, color }: { nombre: string; valor: number; color: string }) {
   return (
-    <div className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-3 text-sm">
+    <div className="grid grid-cols-[5.5rem_1fr_3.2rem] items-center gap-3 text-sm">
       <dt className="text-niebla">{nombre}</dt>
       <dd className="contents">
-        {valor ? (
-          <>
-            <span className="h-1.5 overflow-hidden rounded-full bg-white/8">
-              <motion.span className="block h-full origin-left rounded-full bg-brasa" initial={{ scaleX: 0 }} animate={{ scaleX: NIVEL[valor] }} transition={{ duration: 1, delay: 0.25, ease: [0.16, 1, 0.3, 1] }} />
-            </span>
-            <span className="text-right font-semibold">{valor}</span>
-          </>
-        ) : (
-          <span className="col-span-2 font-semibold text-oro-claro">{PENDIENTE}</span>
-        )}
+        <span className="h-1.5 overflow-hidden rounded-full bg-white/8">
+          <motion.span className={`block h-full origin-left rounded-full ${color}`} initial={{ scaleX: 0 }} animate={{ scaleX: valor / 100 }} transition={{ duration: 1, delay: 0.25, ease: [0.16, 1, 0.3, 1] }} />
+        </span>
+        <span className="text-right font-semibold">{enPalabras(valor, nombre === "Intensidad" ? "a" : "o")}</span>
       </dd>
     </div>
   );

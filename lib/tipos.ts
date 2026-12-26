@@ -1,23 +1,49 @@
 /** Las categorías de la carta del local */
-export type CategoriaId = "mezcla" | "shishas" | "cazoletas" | "bebidas";
+export type CategoriaId = "mezcla" | "shishas" | "cazoletas" | "bebidas" | "comida";
+
+/** Cada sabor es de uno de los dos */
+export type Tabaco = "rubio" | "negro";
+/** Cómo es un sabor. Lo usan la ruleta y su recomendador */
+export type Vibe = "dulce" | "frutal" | "fresco" | "intenso";
+
+export interface Sabor {
+  id: string;
+  nombre: string;
+  /** Vacía si el bar no la ha dado */
+  marca: string;
+  tabaco: Tabaco;
+  /** Sin nada, solo sale en la ruleta con «Sorpréndeme» */
+  vibes: Vibe[];
+  agotado?: boolean;
+}
 
 export interface Producto {
   id: string;
   cat: CategoriaId;
   nombre: string;
-  /** null = por especificar. Sin poner = no hace falta explicar nada */
-  desc?: string | null;
+  desc?: string;
   /** null = por especificar */
   precio: number | null;
   /** Carga del tabaco: 1 rubio, 2 fusión, 3 negro */
   intensidad?: 1 | 2 | 3;
   /** Qué hay que elegir antes de añadirlo al pedido */
   elegir?: "cachimba" | "cazoleta" | "variante";
-  /** Solo lleva tabaco rubio, así que se elige entre los sabores por marca */
-  rubio?: true;
+  /** Qué sabores se pueden elegir. Fusión y VIP llevan los de rubio y los de negro */
+  tabaco?: Tabaco | "fusion" | "vip";
+  /** Solo la shisha del mes: con qué tabaco se sirve y cómo es */
+  tabacos?: Tabaco[];
+  vibes?: Vibe[];
   /** Con elegir "variante": cuál de ellas quiere */
   variantes?: string[];
   agotado?: boolean;
+}
+
+/** Lo que ve el cliente: la carta del código más los cambios hechos en /admin */
+export interface Menu {
+  /** Sube con cada cambio, para saber cuál es más reciente */
+  rev: number;
+  productos: Producto[];
+  sabores: Sabor[];
 }
 
 export interface Mezcla {
@@ -38,6 +64,10 @@ export interface Linea {
   opciones: string[];
   mezcla?: Mezcla;
   nota: string;
+  /** Ids de la carta de los que depende: primero el producto que pone el precio, luego los sabores */
+  usa?: string[];
+  /** Algo de lo que lleva se ha agotado después de añadirla */
+  agotada?: boolean;
 }
 
 export type EstadoPedido = "recibido" | "preparando" | "camino" | "entregado";

@@ -8,6 +8,7 @@ import { Contador } from "@/components/ui/Opciones";
 import { Total } from "@/components/ui/Total";
 import { useBar } from "@/context/BarProvider";
 import { useCliente } from "@/context/ClienteProvider";
+import { useMenu } from "@/context/MenuProvider";
 import { euros, horaDe } from "@/lib/formato";
 import { PENDIENTE } from "@/lib/pendiente";
 import { timbrePedido, vibrar } from "@/lib/sonido";
@@ -26,6 +27,7 @@ export function Carrito() {
   const [pct, setPct] = useState(0);
   const [nota, setNota] = useState("");
   const propina = Math.round(subtotal * pct) / 100;
+  const hayAgotadas = lineas.some((l) => l.agotada);
 
   const enviar = () => {
     const mandar = (m: number) => {
@@ -57,8 +59,8 @@ export function Carrito() {
               </span>
               <Total lineas={lineas} extra={propina} className="titular text-3xl" />
             </div>
-            <Boton onClick={enviar} iman={false} className="w-full">
-              Enviar a barra{mesa ? `, mesa ${mesa}` : ""}
+            <Boton onClick={enviar} disabled={hayAgotadas} iman={false} className="w-full">
+              {hayAgotadas ? "Quita lo agotado para enviar" : `Enviar a barra${mesa ? `, mesa ${mesa}` : ""}`}
             </Boton>
           </>
         )
@@ -73,6 +75,7 @@ export function Carrito() {
               ))}
             </AnimatePresence>
           </ul>
+          <PreguntaCazoleta />
           <label className="mt-5 block text-sm font-semibold">
             Nota para barra
             <textarea
@@ -139,6 +142,27 @@ export function Carrito() {
   );
 }
 
+/** Se pregunta una sola vez por visita, y solo si hay una cachimba en el pedido y no lleva ya su cambio */
+function PreguntaCazoleta() {
+  const { lineas, elegir, cazoletaVista, verCazoleta } = useCliente();
+  const { menu } = useMenu();
+  const cachimba = lineas.find((l) => (l.cat === "shishas" || l.cat === "mezcla") && !l.agotada);
+  const quedan = menu.productos.filter((p) => p.cat === "cazoletas" && !p.agotado);
+  if (cazoletaVista || !cachimba || !quedan.length || lineas.some((l) => l.cat === "cazoletas")) return null;
+  // Del mismo tabaco que la cachimba, si queda
+  const suya = quedan.find((p) => p.tabaco === menu.productos.find((x) => x.id === cachimba.usa?.[0])?.tabaco) ?? quedan[0];
+  return (
+    <section aria-label="Cambio de cazoleta" className="mt-4 rounded-2xl border border-oro/40 bg-oro/8 p-4">
+      <p className="font-semibold">¿Quieres un cambio de cazoleta?</p>
+      <p className="mt-1 text-sm text-niebla">Otra cazoleta cargada para seguir con la misma cachimba{suya.precio === null ? "" : `, ${euros(suya.precio)}`}.</p>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button type="button" onClick={verCazoleta} className="min-h-11 rounded-full border border-linea text-sm font-bold text-hueso/85 transition-colors hover:border-hueso/40">No, gracias</button>
+        <button type="button" onClick={() => { verCazoleta(); elegir({ producto: suya }); }} className="min-h-11 rounded-full bg-oro text-sm font-bold text-obsidiana transition-colors hover:bg-oro-claro">Sí, elegir sabor</button>
+      </div>
+    </section>
+  );
+}
+
 function LineaPedido({ l }: { l: Linea }) {
   const { cantidad, anotar } = useCliente();
   const [editar, setEditar] = useState(false);
@@ -155,6 +179,7 @@ function LineaPedido({ l }: { l: Linea }) {
             </p>
           )}
           {l.opciones.length > 0 && <p className="mt-1 text-sm text-niebla">{l.opciones.join(", ")}</p>}
+          {l.agotada && <p role="alert" className="mt-1.5 text-sm font-semibold text-brasa">Se acaba de agotar. Quítala o elige otra.</p>}
         </div>
         {l.precio === null ? <span className="max-w-[7.5rem] text-right text-xs leading-snug text-niebla">Precio: <span className="font-semibold text-oro-claro">{PENDIENTE}</span></span> : <span className="shrink-0 font-semibold tabular-nums">{euros(l.precio * l.cantidad)}</span>}
       </div>

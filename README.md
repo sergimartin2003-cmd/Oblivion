@@ -37,25 +37,36 @@ Mientras está pendiente o confirmada nadie más puede pedir ese sofá a esa hor
 | --- | --- |
 | `lib/local.ts` | Dirección, teléfono, horario, número de mesas y enlace a la playlist |
 | `lib/sofas.ts` | Plano del local: zonas, sofás, plazas y posición. Es relleno hasta tener el real |
-| `lib/carta.ts` | Productos, precios y sabores, copiados de la carta del local (schedulerobl.vercel.app). `RUBIO` es la lista de tabaco rubio por marcas que pasó el bar. `null` o `PENDIENTE` = lo tiene que dar el bar |
+| `/admin` | Para el día a día: agotar o quitar sabores, bebidas y comida, precios, shisha del mes y añadir cosas nuevas. Sin tocar código |
+| `lib/carta.ts` | Carta de partida: productos, precios y sabores por tabaco. `precio: null` = lo tiene que dar el bar. Lo que se cambia en `/admin` manda sobre esto |
+| `lib/menu.ts` | Junta la carta de partida con los cambios del panel, y revisa cada cambio antes de guardarlo |
 | `lib/pendiente.ts` | El texto que sale en lugar de cada dato sin confirmar |
-| `lib/ruleta.ts` | Ingredientes, perfiles de sabor, precios por tabaco y nombres de las mezclas |
+| `lib/ruleta.ts` | Cómo se reparten los sabores en los carretes, perfiles orientativos y nombres de las mezclas |
 | `lib/reservas.ts` | Horas disponibles, solapes y estados de las reservas |
 | `lib/store.ts` | Estado compartido y comandas de ejemplo. No hay reservas de ejemplo |
 | `app/globals.css` | Colores y tipografías |
+
+## Panel de la carta (`/admin`)
+
+No está enlazado en ningún sitio y pide contraseña. La primera vez se crea con el enlace de activación, que solo sirve una vez.
+Si se olvida, borra `production/acceso.json` en Vercel, Storage, `oblivion-carta`, y vuelve a abrir el enlace.
+
+Los cambios se guardan en Vercel Blob (`production/carta.json`) y las webs abiertas los recogen solas en unos segundos.
+Para probarlo en local: `CARTA_DISCO=./.datos ALTA_HUELLA=$(printf prueba | sha256sum | cut -d' ' -f1) npm run dev` y abre `/admin#alta=prueba`.
 
 ## Antes de usarlo en el local
 
 0. **Modo demostración.** Con `demo: true` en `lib/local.ts` la web avisa de que nada llega al bar y no sale en Google. Ponlo en `false` al estrenarla.
 1. **Servidor.** Ahora los datos viven en el navegador (`localStorage` + `BroadcastChannel`), así que el móvil
-   del cliente y la tablet del bar no se ven entre sí. Hay que cambiar `leer()`, `guardar()` y `escuchar()`
+   del cliente y la tablet del bar no se ven entre sí (la carta sí, porque va aparte). Hay que cambiar `leer()`, `guardar()` y `escuchar()`
    de `lib/store.ts` por una base de datos en tiempo real (Supabase, por ejemplo).
 2. **Acceso al panel.** `/panel` está abierto para la demo. Necesita inicio de sesión.
 3. **Fotos.** Salen de la ficha de Google Maps del local y de su web de reservas. Pide permiso al bar antes de publicar.
 4. **Datos por especificar.** Todo lo que el bar no ha publicado sale como «sergio especifíca amor». Falta:
    - Precio de la mezcla del mes: el bar la anuncia sin él.
    - Suplemento por hielo extra y por zumo, un tercer gestor de calor y la explicación de Kaloud y Provost.
-   - Un acabado más para el último carrete de la ruleta, y el dulzor y frescor de cada sabor.
+   - Qué cócteles, cubatas, batidos, gofres, tartas y tapas hay, y su precio. Se rellena en `/admin`.
+   - La lista de sabores de tabaco negro: ahora salen los que publica en su web.
    - Número de mesas, zonas, sofás, plazas y plano. Al tenerlos, pon `mesasConfirmadas: true` en `lib/local.ts`.
    - Cuánto dura una reserva (`DURACION_RESERVA`, ahora 2 h 30 de relleno).
 5. **Datos personales.** El formulario de reserva pide nombre y teléfono: hace falta política de privacidad.

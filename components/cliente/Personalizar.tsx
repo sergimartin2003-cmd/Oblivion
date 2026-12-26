@@ -3,56 +3,68 @@ import { useState } from "react";
 import { Boton } from "@/components/ui/Boton";
 import { Hoja } from "@/components/ui/Hoja";
 import { Contador, Opciones } from "@/components/ui/Opciones";
-import { useCliente } from "@/context/ClienteProvider";
-import { GESTORES, LIQUIDOS, SABORES } from "@/lib/carta";
+import { useCliente, type Eleccion } from "@/context/ClienteProvider";
+import { useMenu } from "@/context/MenuProvider";
+import { conMarca, GESTORES, LIQUIDOS, NOMBRE_CAZOLETA } from "@/lib/carta";
 import { euros } from "@/lib/formato";
+import { buscar, saboresPara } from "@/lib/menu";
 import { PENDIENTE } from "@/lib/pendiente";
-import type { Producto } from "@/lib/tipos";
-import { SaborRubio } from "./SaborRubio";
+import { SelectorSabor } from "./SelectorSabor";
 
-/** Lo que se va a pedir. Con sabor si lo ha tocado en la lista de la carta */
-export interface Eleccion {
-  producto: Producto;
-  sabor?: string;
-}
+const TABACO = { rubio: "Rubio", fusion: "Fusión", negro: "Negro", vip: "VIP" };
 
 /** Sabor, gestor de calor, líquido de la base y boquillas antes de añadir la cachimba */
-export function Personalizar({ eleccion, cerrar }: { eleccion: Eleccion | null; cerrar: () => void }) {
+export function Personalizar() {
+  const { eleccion, elegir } = useCliente();
   // Conserva la última para que la hoja no se vacíe mientras se cierra. Cada vez que se abre, empieza de cero
   const [ultima, setUltima] = useState({ eleccion, vez: 0 });
   if (eleccion && eleccion !== ultima.eleccion) setUltima({ eleccion, vez: ultima.vez + 1 });
-  return (
-    <Formulario key={ultima.vez} abierta={!!eleccion} producto={ultima.eleccion?.producto ?? null} inicial={ultima.eleccion?.sabor ?? null} cerrar={cerrar} />
-  );
+  if (!ultima.eleccion) return null;
+  return <Formulario key={ultima.vez} abierta={!!eleccion} eleccion={ultima.eleccion} cerrar={() => elegir(null)} />;
 }
 
-function Formulario({ producto, inicial, abierta, cerrar }: { producto: Producto | null; inicial: string | null; abierta: boolean; cerrar: () => void }) {
+function Formulario({ eleccion, abierta, cerrar }: { eleccion: Eleccion; abierta: boolean; cerrar: () => void }) {
   const { anadir } = useCliente();
-  const [sabor, setSabor] = useState(inicial);
+  const { menu } = useMenu();
+  const [id, setId] = useState(eleccion.producto.id);
+  const [saborId, setSaborId] = useState(eleccion.sabor ?? null);
   const [variante, setVariante] = useState<string | null>(null);
   const [gestor, setGestor] = useState("Kaloud");
   const [liquido, setLiquido] = useState("Agua");
   const [boquillas, setBoquillas] = useState(1);
-  if (!producto) return null;
 
-  const tipo = producto.elegir;
-  const cachimba = tipo === "cachimba";
-  const pideSabor = cachimba || tipo === "cazoleta";
+  // Siempre con el precio y los sabores de ahora mismo
+  const producto = buscar(menu, id) ?? eleccion.producto;
+  const cachimba = producto.elegir === "cachimba";
+  const cazoleta = producto.elegir === "cazoleta";
+  const sabores = cachimba || cazoleta ? saboresPara(menu, producto.tabaco) : [];
+  const sabor = sabores.find((s) => s.id === saborId) ?? null;
+  const cazoletas = cazoleta ? menu.productos.filter((p) => p.cat === "cazoletas" && !p.agotado) : [];
+
+  const nombre = cazoleta ? NOMBRE_CAZOLETA : producto.nombre;
   const extra = cachimba ? LIQUIDOS.find((l) => l.id === liquido)!.extra : 0;
   const precio = producto.precio === null ? null : producto.precio + (extra ?? 0);
-  const falta = pideSabor && !sabor ? "Elige un sabor" : tipo === "variante" && !variante ? "Elige cuál quieres" : null;
+  const falta = producto.agotado
+    ? "Se ha agotado"
+    : (cachimba || cazoleta) && !sabor
+      ? "Elige un sabor"
+      : producto.elegir === "variante" && !variante
+        ? "Elige cuál quieres"
+        : null;
 
   const listo = () => {
     anadir({
       productoId: producto.id,
-      nombre: producto.nombre,
+      nombre,
       precio,
       cat: producto.cat,
       opciones: [
-        ...(pideSabor && sabor ? [sabor] : []),
+        ...(cazoleta && producto.tabaco ? [`Tabaco ${TABACO[producto.tabaco].toLowerCase()}`] : []),
+        ...(sabor ? [conMarca(sabor)] : []),
         ...(variante ? [variante] : []),
         ...(cachimba ? [gestor, liquido, `${boquillas} ${boquillas === 1 ? "boquilla" : "boquillas"}`] : []),
       ],
+      usa: [producto.id, ...(sabor ? [sabor.id] : [])],
     });
     cerrar();
   };
@@ -61,7 +73,7 @@ function Formulario({ producto, inicial, abierta, cerrar }: { producto: Producto
     <Hoja
       abierta={abierta}
       cerrar={cerrar}
-      titulo={producto.nombre}
+      titulo={nombre}
       ancho="sm:max-w-xl"
       pie={
         <Boton onClick={listo} disabled={!!falta} iman={false} className="w-full">
@@ -70,21 +82,28 @@ function Formulario({ producto, inicial, abierta, cerrar }: { producto: Producto
         </Boton>
       }
     >
+      {cazoleta && <p className="text-sm text-niebla">Otra cazoleta cargada para seguir con la misma cachimba.</p>}
       {producto.desc && <p className="text-sm text-niebla">{producto.desc}</p>}
-      {producto.variantes && <Opciones titulo="Cuál quieres" columnas lista={producto.variantes.map((id) => ({ id }))} valor={variante} cambiar={setVariante} />}
-      {pideSabor && producto.rubio && <SaborRubio valor={sabor} cambiar={setSabor} />}
-      {pideSabor && !producto.rubio && <Opciones titulo="Sabor" lista={SABORES.map((id) => ({ id }))} valor={sabor} cambiar={setSabor} />}
+      {producto.variantes && <Opciones titulo="Cuál quieres" columnas lista={producto.variantes.map((v) => ({ id: v }))} valor={variante} cambiar={setVariante} />}
+      {cazoletas.length > 0 && (
+        <Opciones
+          titulo="Tabaco"
+          columnas
+          lista={cazoletas.map((p) => ({ id: TABACO[p.tabaco!], detalle: euros(p.precio) }))}
+          valor={TABACO[producto.tabaco!]}
+          cambiar={(t) => setId(cazoletas.find((p) => TABACO[p.tabaco!] === t)!.id)}
+        />
+      )}
+      {(cachimba || cazoleta) && <SelectorSabor sabores={sabores} mezclados={producto.tabaco === "fusion" || producto.tabaco === "vip"} valor={sabor} cambiar={(s) => setSaborId(s.id)} />}
       {cachimba && (
         <>
           <Opciones titulo="Gestor de calor" columnas lista={GESTORES.map((g) => ({ id: g.id, detalle: g.desc, pendiente: g.pendiente }))} valor={gestor} cambiar={setGestor} />
           <Opciones titulo="Base" columnas lista={LIQUIDOS.map((l) => ({ id: l.id, detalle: l.extra === null ? `Suplemento: ${PENDIENTE}` : l.extra ? `+${euros(l.extra)}` : undefined }))} valor={liquido} cambiar={setLiquido} />
+          <div className="mt-6 flex items-center justify-between">
+            <span className="text-sm font-semibold">Boquillas</span>
+            <Contador valor={boquillas} cambiar={setBoquillas} max={6} etiqueta="Boquillas" />
+          </div>
         </>
-      )}
-      {cachimba && (
-        <div className="mt-6 flex items-center justify-between">
-          <span className="text-sm font-semibold">Boquillas</span>
-          <Contador valor={boquillas} cambiar={setBoquillas} max={6} etiqueta="Boquillas" />
-        </div>
       )}
     </Hoja>
   );
