@@ -37,7 +37,7 @@ Mientras está pendiente o confirmada nadie más puede pedir ese sofá a esa hor
 | --- | --- |
 | `lib/local.ts` | Dirección, teléfono, horario, número de mesas y enlace a la playlist |
 | `lib/sofas.ts` | Plano del local: zonas, sofás, plazas y posición. Es relleno hasta tener el real |
-| `lib/carta.ts` | Productos, precios y sabores, copiados de la carta del local (schedulerobl.vercel.app). `null` o `PENDIENTE` = lo tiene que dar el bar |
+| `lib/carta.ts` | Productos, precios y sabores, copiados de la carta del local (schedulerobl.vercel.app). `RUBIO` es la lista de tabaco rubio por marcas que pasó el bar. `null` o `PENDIENTE` = lo tiene que dar el bar |
 | `lib/pendiente.ts` | El texto que sale en lugar de cada dato sin confirmar |
 | `lib/ruleta.ts` | Ingredientes, perfiles de sabor, precios por tabaco y nombres de las mezclas |
 | `lib/reservas.ts` | Horas disponibles, solapes y estados de las reservas |

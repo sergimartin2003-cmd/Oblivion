@@ -8,20 +8,27 @@ import { GESTORES, LIQUIDOS, SABORES } from "@/lib/carta";
 import { euros } from "@/lib/formato";
 import { PENDIENTE } from "@/lib/pendiente";
 import type { Producto } from "@/lib/tipos";
+import { SaborRubio } from "./SaborRubio";
+
+/** Lo que se va a pedir. Con sabor si lo ha tocado en la lista de la carta */
+export interface Eleccion {
+  producto: Producto;
+  sabor?: string;
+}
 
 /** Sabor, gestor de calor, líquido de la base y boquillas antes de añadir la cachimba */
-export function Personalizar({ producto, cerrar }: { producto: Producto | null; cerrar: () => void }) {
-  // Conserva el último producto para que la hoja no se vacíe mientras se cierra
-  const [ultimo, setUltimo] = useState(producto);
-  if (producto && producto !== ultimo) setUltimo(producto);
+export function Personalizar({ eleccion, cerrar }: { eleccion: Eleccion | null; cerrar: () => void }) {
+  // Conserva la última para que la hoja no se vacíe mientras se cierra. Cada vez que se abre, empieza de cero
+  const [ultima, setUltima] = useState({ eleccion, vez: 0 });
+  if (eleccion && eleccion !== ultima.eleccion) setUltima({ eleccion, vez: ultima.vez + 1 });
   return (
-    <Formulario key={ultimo?.id ?? "nada"} abierta={!!producto} producto={ultimo} cerrar={cerrar} />
+    <Formulario key={ultima.vez} abierta={!!eleccion} producto={ultima.eleccion?.producto ?? null} inicial={ultima.eleccion?.sabor ?? null} cerrar={cerrar} />
   );
 }
 
-function Formulario({ producto, abierta, cerrar }: { producto: Producto | null; abierta: boolean; cerrar: () => void }) {
+function Formulario({ producto, inicial, abierta, cerrar }: { producto: Producto | null; inicial: string | null; abierta: boolean; cerrar: () => void }) {
   const { anadir } = useCliente();
-  const [sabor, setSabor] = useState<string | null>(null);
+  const [sabor, setSabor] = useState(inicial);
   const [variante, setVariante] = useState<string | null>(null);
   const [gestor, setGestor] = useState("Kaloud");
   const [liquido, setLiquido] = useState("Agua");
@@ -65,7 +72,8 @@ function Formulario({ producto, abierta, cerrar }: { producto: Producto | null; 
     >
       {producto.desc && <p className="text-sm text-niebla">{producto.desc}</p>}
       {producto.variantes && <Opciones titulo="Cuál quieres" columnas lista={producto.variantes.map((id) => ({ id }))} valor={variante} cambiar={setVariante} />}
-      {pideSabor && <Opciones titulo="Sabor" lista={SABORES.map((id) => ({ id }))} valor={sabor} cambiar={setSabor} />}
+      {pideSabor && producto.rubio && <SaborRubio valor={sabor} cambiar={setSabor} />}
+      {pideSabor && !producto.rubio && <Opciones titulo="Sabor" lista={SABORES.map((id) => ({ id }))} valor={sabor} cambiar={setSabor} />}
       {cachimba && (
         <>
           <Opciones titulo="Gestor de calor" columnas lista={GESTORES.map((g) => ({ id: g.id, detalle: g.desc, pendiente: g.pendiente }))} valor={gestor} cambiar={setGestor} />

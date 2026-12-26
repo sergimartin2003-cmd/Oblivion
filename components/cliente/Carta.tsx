@@ -1,16 +1,16 @@
 "use client";
 import { AnimatePresence, motion, useMotionValue, useSpring } from "framer-motion";
-import { Check, Flame, MapPin, Minus, Plus } from "lucide-react";
+import { Check, ChevronDown, Flame, MapPin, Minus, Plus } from "lucide-react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { FotoViva } from "@/components/ui/FotoViva";
 import { TituloHumo } from "@/components/ui/TituloHumo";
 import { useCliente } from "@/context/ClienteProvider";
-import { CARTA, CATEGORIAS, SABORES } from "@/lib/carta";
+import { CARTA, CATEGORIAS, conMarca, producto, RUBIO, SABORES } from "@/lib/carta";
 import { euros } from "@/lib/formato";
 import { PENDIENTE } from "@/lib/pendiente";
 import type { CategoriaId, Producto } from "@/lib/tipos";
-import { Personalizar } from "./Personalizar";
+import { Personalizar, type Eleccion } from "./Personalizar";
 
 const f = (...n: string[]) => n.map((x) => `/fotos/${x}.webp`);
 /** Fotos que acompañan a cada categoría */
@@ -29,7 +29,7 @@ const CARGA = { 1: "Intensidad baja", 2: "Intensidad media", 3: "Intensidad alta
 export function Carta() {
   const { anadir, unidades, misPedidos } = useCliente();
   const [cat, setCat] = useState<CategoriaId | "todo">("todo");
-  const [abierto, setAbierto] = useState<Producto | null>(null);
+  const [abierto, setAbierto] = useState<Eleccion | null>(null);
   const pestanas = useRef<HTMLDivElement>(null);
   const info = CATEGORIAS.find((c) => c.id === cat)!;
   const grupos = CATEGORIAS.filter((c) => c.id !== "todo" && (cat === "todo" || c.id === cat));
@@ -50,7 +50,7 @@ export function Carta() {
   };
 
   const elegir = (p: Producto) => {
-    if (p.elegir) setAbierto(p);
+    if (p.elegir) setAbierto({ producto: p });
     else anadir({ productoId: p.id, nombre: p.nombre, precio: p.precio, cat: p.cat, opciones: [] });
   };
 
@@ -103,8 +103,8 @@ export function Carta() {
                 {grupos.map((g) => (
                   <section key={g.id} aria-label={g.nombre}>
                     {cat === "todo" && <h3 className="border-b border-oro/40 pb-3 text-lg font-bold text-oro-claro">{g.nombre}</h3>}
-                    {g.id === "shishas" && <Sabores />}
                     <Filas lista={CARTA.filter((p) => p.cat === g.id)} pista={pista} elegir={elegir} />
+                    {g.id === "shishas" && <Sabores desplegada={cat === "shishas"} pedir={(sabor) => setAbierto({ producto: producto("rubio"), sabor })} />}
                   </section>
                 ))}
               </div>
@@ -112,16 +112,48 @@ export function Carta() {
           </motion.div>
         </AnimatePresence>
       </div>
-      <Personalizar producto={abierto} cerrar={() => setAbierto(null)} />
+      <Personalizar eleccion={abierto} cerrar={() => setAbierto(null)} />
     </section>
   );
 }
 
-/** Los sabores que publica el local. Se eligen al añadir la shisha o la cazoleta */
-function Sabores() {
+const TOTAL_RUBIO = RUBIO.reduce((s, g) => s + g.sabores.length, 0);
+
+/** Todos los sabores. Los de rubio se piden tocándolos; en la carta completa van plegados para no alejar el resto */
+function Sabores({ desplegada, pedir }: { desplegada: boolean; pedir: (sabor: string) => void }) {
+  const [abierta, setAbierta] = useState(desplegada);
   return (
-    <div className="pt-5">
-      <p className="text-sm font-semibold">Sabores disponibles</p>
+    <div className="pt-7">
+      <button
+        type="button"
+        aria-expanded={abierta}
+        aria-controls="sabores-rubio"
+        onClick={() => setAbierta(!abierta)}
+        className="flex min-h-14 w-full items-center justify-between gap-4 rounded-2xl border border-oro/50 px-5 py-3 text-left transition-colors hover:border-oro hover:bg-oro/10"
+      >
+        <span>
+          <span className="block font-bold text-oro-claro">Los {TOTAL_RUBIO} sabores de tabaco rubio</span>
+          <span className="mt-0.5 block text-sm text-niebla">Toca uno y pídelo en shisha, {euros(producto("rubio").precio)}</span>
+        </span>
+        <ChevronDown size={22} aria-hidden className={`shrink-0 text-oro-claro transition-transform duration-300 ${abierta ? "rotate-180" : ""}`} />
+      </button>
+      {abierta && (
+        <dl id="sabores-rubio" className="mt-2">
+          {RUBIO.map(({ marca, sabores }) => (
+            <div key={marca} className="border-b border-linea py-4 sm:grid sm:grid-cols-[8.5rem_1fr] sm:gap-4">
+              <dt className="titular text-xl leading-tight text-hueso sm:pt-2.5">{marca || "Otros sabores"}</dt>
+              <dd className="mt-3 flex flex-wrap gap-2 sm:mt-0">
+                {sabores.map((s) => (
+                  <button key={s} type="button" aria-label={`Pedir shisha de ${conMarca(s, marca)}`} onClick={() => pedir(conMarca(s, marca))} className="min-h-11 rounded-full border border-linea px-4 text-left text-sm font-semibold text-hueso/85 transition-colors hover:border-oro hover:bg-oro/12 hover:text-hueso">
+                    {s}
+                  </button>
+                ))}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p className="mt-7 text-sm font-semibold">Sabores de fusión y negro</p>
       <ul className="mt-3 flex flex-wrap gap-2">
         {SABORES.map((x) => <li key={x} className="rounded-full bg-white/6 px-3.5 py-1.5 text-sm text-hueso/85">{x}</li>)}
       </ul>

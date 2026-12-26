@@ -13,6 +13,8 @@ export interface Producto {
   intensidad?: 1 | 2 | 3;
   /** Qué hay que elegir antes de añadirlo al pedido */
   elegir?: "cachimba" | "cazoleta" | "variante";
+  /** Solo lleva tabaco rubio, así que se elige entre los sabores por marca */
+  rubio?: true;
   /** Con elegir "variante": cuál de ellas quiere */
   variantes?: string[];
   agotado?: boolean;
