@@ -121,8 +121,6 @@ export const CARTA: Producto[] = [
     { id: "margarita", nombre: "Margarita", precio: 9, variantes: FRUTAS },
     { id: "sex-on-the-beach", nombre: "Sex on the Beach", precio: 9 },
     { id: "pina-colada", nombre: "Piña Colada", precio: 9, variantes: ["Con alcohol", "Sin alcohol"] },
-    // Este sale en su web de reservas (schedulerobl.vercel.app), no en la carta
-    { id: "mojito-sin", nombre: "Mojito sin alcohol Oblivion", desc: "Cóctel de lima, menta fresca y soda.", precio: 6 },
   ]),
   ...b("Ron", lista(["Havana 7", 8], ["Brugal", 8], ["Brugal Añejo", 8], ["Barceló", 8], ["Matusalén", 8], ["Cacique", 7.5])),
   ...b("Whisky", [
@@ -139,8 +137,8 @@ export const CARTA: Producto[] = [
   ...b("Batidos", lista(["Batido Lotus", 6], ["Batido pistacho", 6], ["Batido caramelo salado", 6], ["Batido Kinder Bueno", 6], ["Batido fresa", 6], ["Batido Oreo", 6], ["Batido chocolate blanco", 6])),
   ...b("Refrescos y cervezas", [
     { id: "limonada", nombre: "Limonada", precio: 4.5, variantes: ["Mango", "Fresa", "Maracuyá", "Frutos rojos", "Coco"], anadido: "Con toque picante" },
-    // El bar no dice qué refrescos ni qué zumos tiene: se puede escribir. Las Coca-Colas salen en su web de reservas
-    { id: "refresco", nombre: "Refresco", precio: 2.7, variantes: ["Coca-Cola", "Coca-Cola Zero"], otra: "Otro" },
+    // Los refrescos los ha confirmado el bar. De los zumos no ha dicho cuáles tiene: se escribe
+    { id: "refresco", nombre: "Refresco", precio: 2.7, variantes: ["Coca-Cola", "Coca-Cola Zero", "Fanta", "Aquarius", "Nestea"], otra: "Otro" },
     { id: "agua", nombre: "Agua mineral 50 cl", precio: 2 },
     { id: "te-frio", nombre: "Té frío", precio: 4, variantes: ["Frambuesa", "Flor de saúco", "Mango", "Verde", "Chai"] },
     { id: "zumo", nombre: "Zumo", precio: 3, otra: "De qué lo quieres" },

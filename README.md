@@ -65,7 +65,7 @@ Para probarlo en local: `CARTA_DISCO=./.datos ALTA_HUELLA=$(printf prueba | sha2
 4. **Datos por especificar.** Todo lo que el bar no ha publicado sale como «sergio especifíca amor». Falta:
    - Precio de la mezcla del mes: el bar la anuncia sin él.
    - Suplemento por hielo extra y por zumo, un tercer gestor de calor y la explicación de Kaloud y Provost.
-   - Qué refrescos y qué zumos hay. Ahora el cliente elige Coca-Cola o escribe otro. Se rellena en `/admin`.
+   - Qué zumos hay. Ahora el cliente lo escribe. Se rellena en `/admin`.
    - Número de mesas, zonas, sofás, plazas y plano. Al tenerlos, pon `mesasConfirmadas: true` en `lib/local.ts`.
    - Cuánto dura una reserva (`DURACION_RESERVA`, ahora 2 h 30 de relleno).
 5. **Datos personales.** El formulario de reserva pide nombre y teléfono: hace falta política de privacidad.
