@@ -113,7 +113,7 @@ function Tiradas({ ahora }: { ahora: number | null }) {
               <span className="shrink-0 tabular-nums text-niebla">{ahora ? reloj(ahora - t.creado) : ""}</span>
             </p>
             <p className="mt-1 text-niebla">
-              {t.mezcla.base}, {t.mezcla.toque}, {t.mezcla.final}
+              {t.mezcla.base} + {t.mezcla.toque} + {t.mezcla.final}
               {t.mesa ? `. Mesa ${t.mesa}` : ""}
             </p>
           </li>

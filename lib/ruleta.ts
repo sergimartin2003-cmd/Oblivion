@@ -1,4 +1,4 @@
-import { conMarca } from "./carta";
+import { conMarca, MES, producto } from "./carta";
 import { saboresDe, saboresPara } from "./menu";
 import type { Menu, Mezcla, Producto, Sabor, Vibe } from "./tipos";
 
@@ -11,8 +11,8 @@ export const VIBES: { id: Vibe | "caos"; nombre: string; detalle: string }[] = [
 ];
 
 export interface Ingrediente {
-  /** Id del sabor en la carta. Los acabados no tienen */
-  id?: string;
+  /** Id del sabor en la carta */
+  id: string;
   /** Con la marca, tal como sale en la comanda */
   nombre: string;
   /** Lo que cabe en el carrete */
@@ -24,8 +24,6 @@ export interface Ingrediente {
   i: number;
 }
 
-const x = (nombre: string, vibes: Vibe[], d: number, f: number, i: number): Ingrediente => ({ nombre, corto: nombre, vibes, d, f, i });
-
 /** Dulzor, frescor e intensidad que da cada tipo de sabor. Es orientativo */
 const PESO: Record<Vibe, [number, number, number]> = { dulce: [9, 1, 3], frutal: [7, 3, 3], fresco: [3, 9, 5], intenso: [4, 3, 9] };
 
@@ -36,27 +34,25 @@ function ingrediente(s: Sabor): Ingrediente {
   return { id: s.id, nombre: conMarca(s), corto: s.nombre.replaceAll("/", "/\u200b"), vibes: s.vibes, d: media(0), f: media(1), i: media(2) };
 }
 
-export const FINALES: Ingrediente[] = [
-  x("Extra Hielo", ["fresco"], 2, 10, 5),
-  x("Menta Fuerte", ["fresco", "intenso"], 1, 10, 8),
-  x("Hierbabuena", ["fresco", "frutal"], 3, 7, 4),
-  x("Sin Frío", ["dulce", "frutal", "intenso"], 6, 0, 4),
-];
-
 export const TITULOS = ["Cuerpo", "Matiz", "Final"];
 
 /**
- * Todos los sabores que quedan en la carta para ese tabaco. La rubia mezcla solo rubios y la negra
- * solo negros. La fusión junta uno de cada, que es justo lo que lleva.
+ * Los tres carretes salen solo de los sabores que quedan en la carta para ese tabaco: la rubia mezcla rubios
+ * y la negra, negros. La fusión lleva uno de cada y el tercero puede ser de los dos.
+ * La shisha del mes entra cuando el bar le pone nombre: «Shisha del mes» a secas no es un sabor.
  */
 export function carretesDe(m: Menu, tabaco: Producto["tabaco"]): Ingrediente[][] {
-  const lista = saboresPara(m, tabaco).map(ingrediente);
-  if (tabaco !== "fusion") return [lista, lista, FINALES];
-  return [saboresDe(m, "rubio").map(ingrediente), saboresDe(m, "negro").map(ingrediente), FINALES];
+  const carrete = (l: Sabor[]) => l.filter((s) => s.id !== MES || s.nombre !== producto(MES).nombre).map(ingrediente);
+  const todos = carrete(saboresPara(m, tabaco));
+  if (tabaco !== "fusion") return [todos, todos, todos];
+  return [carrete(saboresDe(m, "rubio")), carrete(saboresDe(m, "negro")), todos];
 }
 
-/** ¿Hay sabores para mezclar dos distintos? */
-export const sePuedeGirar = ([b, t]: Ingrediente[][]) => b.some((g) => t.some((h) => h.nombre !== g.nombre));
+/** Dos mentas de marcas distintas son el mismo sabor: no se juntan en una mezcla */
+const clave = (g: Ingrediente) => g.corto.toLowerCase();
+
+/** ¿Quedan sabores para mezclar tres distintos? */
+export const sePuedeGirar = (c: Ingrediente[][]) => c.every((l) => l.length > 0) && new Set(c.flat().map(clave)).size >= 3;
 
 /** Ingredientes que encajan con lo que ha elegido el cliente. Sin elección = todos */
 export function filtrar(lista: readonly Ingrediente[], vibes: ReadonlySet<Vibe>): Ingrediente[] {
@@ -79,13 +75,19 @@ function siguiente(lista: Ingrediente[]): Ingrediente {
   return g;
 }
 
+/** Tres sabores distintos. Si con ese gusto no hay bastantes, completa con cualquiera de los que quedan */
 export function sortear(carretes: Ingrediente[][], vibes: ReadonlySet<Vibe>): Ingrediente[] {
-  const [bases, toques, finales] = carretes.map((c) => filtrar(c, vibes));
-  const base = siguiente(bases);
-  const otros = (l: Ingrediente[]) => l.filter((g) => g.nombre !== base.nombre);
-  // Si con ese gusto no hay un segundo sabor, vale cualquiera de los que quedan
-  const toque = siguiente(otros(toques).length ? otros(toques) : otros(carretes[1]));
-  return [base, toque, alAzar(finales)];
+  const van: Ingrediente[] = [];
+  const sacar = (lista: Ingrediente[], fuera: string[] = []) => {
+    const libres = lista.filter((g) => ![...van.map(clave), ...fuera].includes(clave(g)));
+    const encajan = libres.filter((g) => g.vibes.some((v) => vibes.has(v)));
+    van.push(siguiente(encajan.length ? encajan : libres));
+  };
+  // Si al segundo carrete solo le queda uno, el primero no se lo puede quitar
+  sacar(carretes[0], new Set(carretes[1].map(clave)).size === 1 ? [clave(carretes[1][0])] : []);
+  sacar(carretes[1]);
+  sacar(carretes[2]);
+  return van;
 }
 
 const NOMBRES: Record<Vibe, string[]> = {
@@ -121,12 +123,12 @@ export function crearMezcla(b: Ingrediente, t: Ingrediente, f: Ingrediente): Mez
   };
 }
 
-/** Perfil de sabor de 0 a 100. El final manda en el frescor */
+/** Perfil de sabor de 0 a 100. El primero pesa más que el último */
 export function perfil([b, t, f]: Ingrediente[]) {
   const tope = (n: number) => Math.round(Math.min(100, Math.max(6, n)));
   return {
-    dulzor: tope((b.d * 0.5 + t.d * 0.35 + f.d * 0.15) * 10),
-    frescor: tope((b.f * 0.3 + t.f * 0.15 + f.f * 0.55) * 10),
-    intensidad: tope((b.i * 0.45 + t.i * 0.3 + f.i * 0.25) * 8),
+    dulzor: tope((b.d * 0.4 + t.d * 0.35 + f.d * 0.25) * 10),
+    frescor: tope((b.f * 0.4 + t.f * 0.35 + f.f * 0.25) * 10),
+    intensidad: tope((b.i * 0.4 + t.i * 0.35 + f.i * 0.25) * 8),
   };
 }

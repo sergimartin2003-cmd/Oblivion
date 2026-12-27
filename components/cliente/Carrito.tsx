@@ -175,7 +175,7 @@ function LineaPedido({ l }: { l: Linea }) {
           {l.mezcla && (
             <p className="mt-1.5 flex items-start gap-1.5 text-sm text-hueso/85">
               <Dices size={15} className="mt-0.5 shrink-0 text-oro" aria-hidden />
-              {l.mezcla.base}, {l.mezcla.toque} y {l.mezcla.final}
+              {l.mezcla.base} + {l.mezcla.toque} + {l.mezcla.final}
             </p>
           )}
           {l.opciones.length > 0 && <p className="mt-1 text-sm text-niebla">{l.opciones.join(", ")}</p>}

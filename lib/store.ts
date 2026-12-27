@@ -115,8 +115,8 @@ const deRuleta = (mezcla: Mezcla, tabaco: "rubio" | "fusion" | "negro", opciones
 export function turnoDemo(): EstadoBar {
   const ya = Date.now();
   const hace = (min: number) => ya - min * 60_000;
-  const m1: Mezcla = { nombre: "Isla Sin Cobertura", base: "Hawaii (Adalya)", toque: "Frambuesa (Darkiside)", final: "Hierbabuena" };
-  const m2: Mezcla = { nombre: "Amnesia Polar", base: "Menta (Taboo)", toque: "Limón (Revoshi)", final: "Extra Hielo" };
+  const m1: Mezcla = { nombre: "Isla Sin Cobertura", base: "Hawaii (Adalya)", toque: "Frambuesa (Darkiside)", final: "Coco (Hookain)" };
+  const m2: Mezcla = { nombre: "Amnesia Polar", base: "Menta (Taboo)", toque: "Limón (Revoshi)", final: "Base fría (Alfakher)" };
   const p = (
     numero: number,
     mesa: number,

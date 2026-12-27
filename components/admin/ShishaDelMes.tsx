@@ -21,7 +21,7 @@ export function ShishaDelMes({ p, mandar }: { p: Producto; mandar: Mandar }) {
 
   return (
     <div className="max-w-lg">
-      <p className="text-sm text-niebla">Sale la primera en la carta. También se puede elegir como sabor y puede tocar en la ruleta.</p>
+      <p className="text-sm text-niebla">Sale la primera en la carta. También se puede elegir como sabor. En la ruleta entra cuando le pones un nombre propio.</p>
       <div className="mt-3 flex items-center gap-2">
         <Interruptor nombre={p.nombre} on={!p.agotado} cambiar={(on) => mandar({ tipo: "editar", id: p.id, datos: { agotado: !on } }, { texto: on ? "La shisha del mes vuelve a la carta." : "Shisha del mes: agotada." })} />
         <span className="font-semibold">{p.agotado ? "Agotada" : "Disponible"}</span>

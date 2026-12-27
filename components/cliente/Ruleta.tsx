@@ -167,17 +167,16 @@ export function Ruleta() {
   const pedir = () => {
     if (!resultado || !shisha) return;
     const { mezcla, ingredientes } = resultado;
-    const liquido = mezcla.final === "Extra Hielo" ? "Hielo extra" : "Agua";
     const meter = () => {
       anadir({
         productoId: "mezcla",
         nombre: mezcla.nombre,
         precio: shisha.precio,
         cat: "shishas",
-        opciones: [`Tabaco ${tabaco === "fusion" ? "fusión" : tabaco}`, "Kaloud", liquido, "1 boquilla"],
+        opciones: [`Tabaco ${tabaco === "fusion" ? "fusión" : tabaco}`, "Kaloud", "Agua", "1 boquilla"],
         mezcla,
         nota: `Mezcla: ${mezcla.base} + ${mezcla.toque} + ${mezcla.final}`,
-        usa: [shisha.id, ...ingredientes.flatMap((g) => g.id ?? [])],
+        usa: [shisha.id, ...ingredientes.map((g) => g.id)],
       });
       abrirCarrito(true);
     };
@@ -283,7 +282,7 @@ export function Ruleta() {
                         {resultado.mezcla.nombre}
                       </motion.h3>
                       <p className="mt-3 text-sm text-hueso/80">
-                        {resultado.mezcla.base}, {resultado.mezcla.toque} y {resultado.mezcla.final}
+                        {resultado.mezcla.base} + {resultado.mezcla.toque} + {resultado.mezcla.final}
                       </p>
 
                       <dl className="mt-6 space-y-3">
